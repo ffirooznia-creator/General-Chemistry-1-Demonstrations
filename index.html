@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gas Law Demos</title>
+<style>
+:root{--bg:#f5f6f8;--panel:#fff;--ink:#1c2230;--muted:#5b6476;--line:#dde2ea;--accent:#2563eb}
+@media (prefers-color-scheme: dark){:root{--bg:#11141a;--panel:#1a1f28;--ink:#e7ebf2;--muted:#9aa3b5;--line:#2c3442;--accent:#6ea1ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 18px 56px}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 28px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+a.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+a.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card h2{font-size:19px;margin:0 0 4px}
+.eq{font-weight:600;color:var(--accent);margin:0 0 10px}
+.card p{margin:0 0 8px;color:var(--muted);font-size:14.5px}
+.held{font-size:13px;color:var(--muted)}
+.go{font-weight:600;color:var(--accent);font-size:14.5px}
+footer{margin-top:32px;color:var(--muted);font-size:13.5px}
+@media (max-width:760px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Gas Law Demos</h1>
+  <p class="sub">Interactive simulations for General Chemistry. Change one variable, watch another respond, record data and graph it.</p>
+  <div class="cards">
+    <a class="card" href="boyles-law.html">
+      <h2>Boyle's Law</h2>
+      <p class="eq">P₁V₁ = P₂V₂</p>
+      <p>Push or pull a syringe plunger and watch a pressure gauge respond.</p>
+      <p class="held">Pressure vs volume · temperature held constant</p>
+      <span class="go">Open demo →</span>
+    </a>
+    <a class="card" href="gay-lussac.html">
+      <h2>Gay-Lussac's Law</h2>
+      <p class="eq">P₁/T₁ = P₂/T₂</p>
+      <p>Heat or cool a sealed metal sphere in a bath and watch the pressure change.</p>
+      <p class="held">Pressure vs temperature · volume held constant</p>
+      <span class="go">Open demo →</span>
+    </a>
+    <a class="card" href="charles.html">
+      <h2>Charles's Law</h2>
+      <p class="eq">V₁/T₁ = V₂/T₂</p>
+      <p>Warm or cool a capped syringe and watch the plunger rise and fall.</p>
+      <p class="held">Volume vs temperature · pressure held constant</p>
+      <span class="go">Open demo →</span>
+    </a>
+  </div>
+  <footer>Each demo includes a data table, graphing with a best-fit line, and a short "Try this" activity. The Gay-Lussac's and Charles's Law graphs can be extended back to absolute zero.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boyle's Law: Syringe and Pressure Gauge</title>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#ffffff; --ink:#1c2230; --muted:#5b6476; --line:#dde2ea;
+  --accent:#2563eb; --accent-soft:rgba(37,99,235,.1); --hot:#e0522b;
+  --gas:rgba(56,132,255,.10); --glass:rgba(205,222,240,.38); --edge:#8ea2b9;
+  --metal:#a3acb8; --metal-dark:#6f7884; --rubber:#2a2e35; --rod:#e3e7ec; --rod-edge:#9aa4b0;
+  --face:#fbfbf8; --mol:#2563eb; --ok:#1f8a4c; --warn:#b45309;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#11141a; --panel:#1a1f28; --ink:#e7ebf2; --muted:#9aa3b5; --line:#2c3442;
+    --accent:#6ea1ff; --accent-soft:rgba(110,161,255,.14); --hot:#ff7a55;
+    --gas:rgba(110,161,255,.12); --glass:rgba(140,170,200,.12); --edge:#6b7f96;
+    --metal:#7d8794; --metal-dark:#5a636f; --rubber:#08090b; --rod:#3a424f; --rod-edge:#59626f;
+    --face:#0f1319; --mol:#86b4ff; --ok:#4cc38a; --warn:#f0a050;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stage{padding:10px 12px 16px}
+.hint{color:var(--muted);font-size:13px;text-align:center;margin:-4px 0 10px}
+svg#app{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#plunger{cursor:grab}
+#plunger.drag{cursor:grabbing}
+#plunger:focus{outline:none}
+#plunger:focus-visible .thumb{stroke:var(--accent);stroke-width:3}
+#valve{cursor:pointer}
+.mol{fill:var(--mol)}
+.readouts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
+.card{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.card .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.card .v{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}
+.card .u{font-size:14px;color:var(--muted);font-weight:500;margin-left:4px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin-top:14px}
+.controls label{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+input[type=range]{width:240px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+select,button,input[type=number]{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.08)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 12px}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+#valveBtn.sealed{color:var(--ok);border-color:var(--ok)}
+#valveBtn.open{color:var(--warn);border-color:var(--warn)}
+.grid{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.spacer{flex:1}
+.tablewrap{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);font-weight:600;color:var(--muted);font-size:12.5px}
+td:first-child,th:first-child{text-align:left}
+td input{width:96px;padding:3px 6px;text-align:right}
+td .del{border:0;background:none;color:var(--muted);padding:2px 6px}
+td .del:hover{color:var(--hot)}
+.empty{color:var(--muted);text-align:center;padding:24px}
+canvas#graph{width:100%;height:330px;display:block}
+.fit{font-size:14px;color:var(--muted);margin-top:8px;min-height:21px}
+.fit b{color:var(--ink)}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.info p,.info li{color:var(--ink)}
+.info ol,.info ul{padding-left:20px;margin:6px 0}
+.info li{margin:4px 0}
+.eq{font-size:20px;font-weight:600;text-align:center;margin:8px 0 12px;letter-spacing:.02em}
+.muted{color:var(--muted)}
+#csvBox{display:none;width:100%;height:110px;margin-top:8px;font:12px ui-monospace,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px}
+.toast{font-size:13px;color:var(--ok)}
+@media (max-width:860px){
+  .readouts{grid-template-columns:repeat(2,1fr)}
+  .grid,.info{grid-template-columns:1fr}
+  input[type=range]{width:180px}
+}
+</style>
+</head>
+<body>
+<main>
+  <p style="margin:0 0 10px;font-size:14px"><a href="index.html" style="color:var(--accent);text-decoration:none">← All gas law demos</a></p>
+  <h1>Boyle's Law: Pressure and Volume</h1>
+  <p class="sub">A sealed syringe connected to a pressure gauge. Push or pull the plunger and watch the pressure change. The temperature stays the same.</p>
+
+  <section class="panel stage">
+    <p class="hint">Drag the plunger handle left or right. You can also use the slider, or click the plunger and use the arrow keys.</p>
+    <svg id="app" viewBox="0 44 1150 212" aria-label="Syringe connected to a pressure gauge">
+      <!-- gauge -->
+      <rect x="190" y="143" width="24" height="14" fill="var(--metal)" stroke="var(--metal-dark)"/>
+      <circle cx="110" cy="150" r="96" fill="var(--metal)" stroke="var(--metal-dark)" stroke-width="2"/>
+      <circle cx="110" cy="150" r="88" fill="var(--face)" stroke="var(--metal-dark)"/>
+      <g id="dial"></g>
+      <text id="gUnit" x="110" y="190" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">kPa</text>
+      <text x="110" y="204" text-anchor="middle" font-size="8.5" letter-spacing="1" fill="var(--muted)">ABSOLUTE</text>
+      <g id="needle" transform="translate(110,150) rotate(135)">
+        <polygon points="-16,-3.5 74,0 -16,3.5" fill="var(--hot)"/>
+        <circle r="7" fill="var(--metal-dark)"/><circle r="3" fill="var(--metal)"/>
+      </g>
+
+      <!-- vent and valve -->
+      <rect x="221" y="114" width="10" height="28" fill="var(--glass)" stroke="var(--edge)"/>
+      <rect x="212" y="142" width="30" height="16" fill="var(--glass)" stroke="var(--edge)"/>
+      <text id="valveLabel" x="236" y="109" text-anchor="end" font-size="9" font-weight="700" fill="var(--ok)">SEALED</text>
+      <g id="valve" transform="translate(226,150)" role="button" tabindex="0" aria-label="Toggle vent valve">
+        <circle r="9" fill="var(--metal)" stroke="var(--metal-dark)"/>
+        <rect id="valveHandle" x="-17" y="-3" width="34" height="6" rx="3" fill="var(--metal-dark)"/>
+        <circle r="18" fill="transparent"/>
+      </g>
+
+      <!-- barrel -->
+      <rect x="240" y="100" width="450" height="100" rx="6" fill="var(--glass)"/>
+      <rect id="gas" x="250" y="106" width="210" height="88" fill="var(--gas)"/>
+      <g id="mols"></g>
+      <rect x="240" y="100" width="450" height="100" rx="6" fill="none" stroke="var(--edge)" stroke-width="2"/>
+      <rect x="250" y="106" width="436" height="88" fill="none" stroke="var(--edge)" opacity=".45"/>
+      <rect x="256" y="109" width="420" height="5" rx="2.5" fill="#fff" opacity=".28"/>
+      <g id="grads"></g>
+      <rect x="686" y="72" width="10" height="156" rx="3" fill="var(--glass)" stroke="var(--edge)" stroke-width="1.5"/>
+      <text x="465" y="222" text-anchor="middle" font-size="12" fill="var(--muted)">volume (mL)</text>
+
+      <!-- plunger, drawn with its face at x = 0 -->
+      <g id="plunger" tabindex="0" role="slider" aria-label="Syringe volume in millilitres" aria-valuemin="10" aria-valuemax="60" aria-valuenow="30">
+        <rect x="0" y="78" width="470" height="144" fill="transparent"/>
+        <rect x="16" y="141" width="430" height="18" fill="var(--rod)" stroke="var(--rod-edge)"/>
+        <rect x="0" y="106" width="16" height="88" rx="3" fill="var(--rubber)"/>
+        <rect x="3" y="106" width="2" height="88" fill="#fff" opacity=".12"/>
+        <rect x="11" y="106" width="2" height="88" fill="#fff" opacity=".12"/>
+        <rect class="thumb" x="446" y="88" width="16" height="124" rx="6" fill="var(--rod)" stroke="var(--rod-edge)" stroke-width="1.5"/>
+      </g>
+    </svg>
+
+    <div class="readouts">
+      <div class="card"><div class="k">Volume</div><div class="v"><span id="rV">30.0</span><span class="u">mL</span></div></div>
+      <div class="card"><div class="k">Pressure</div><div class="v"><span id="rP">101.3</span><span class="u" id="rPu">kPa</span></div></div>
+      <div class="card"><div class="k">P × V</div><div class="v"><span id="rPV">3040</span><span class="u" id="rPVu">kPa·mL</span></div></div>
+      <div class="card"><div class="k">Molecule hits on plunger</div><div class="v"><span id="rH">…</span><span class="u">per second</span></div></div>
+    </div>
+
+    <div class="controls">
+      <label>Volume <input type="range" id="slider" min="10" max="60" step="0.5" value="30"></label>
+      <button id="valveBtn" class="sealed" title="Open the vent to let air in or out, then seal it again">Valve: sealed</button>
+      <label>Units
+        <select id="unit"><option>kPa</option><option>atm</option><option>mmHg</option><option>psi</option></select>
+      </label>
+      <label><input type="checkbox" id="showMol" checked> Show molecules</label>
+      <label><input type="checkbox" id="gaugeOnly"> Read pressure from gauge only</label>
+      <label><input type="checkbox" id="noise"> Add measurement error (±1%)</label>
+      <button id="reset">Reset</button>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <div class="row">
+        <h2 style="margin:0">Data</h2><span class="spacer"></span>
+        <button class="primary" id="record">Record reading</button>
+        <button id="copy">Copy CSV</button>
+        <button id="clear">Clear</button>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>#</th><th>V (mL)</th><th id="thP">P (kPa)</th><th id="thPV">P×V</th><th>1/V (mL⁻¹)</th><th></th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <span id="toast" class="toast"></span>
+      <textarea id="csvBox" readonly></textarea>
+    </div>
+    <div class="panel">
+      <div class="row">
+        <h2 style="margin:0">Graph</h2><span class="spacer"></span>
+        <div class="seg"><button id="gPV" class="on">P vs V</button><button id="gInv">P vs 1/V</button></div>
+        <label style="font-size:14px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="showFit" checked> Best fit</label>
+      </div>
+      <canvas id="graph"></canvas>
+      <div class="fit" id="fit"></div>
+    </div>
+  </section>
+
+  <section class="info">
+    <div class="panel">
+      <h2>What is happening</h2>
+      <p>For a fixed amount of gas at constant temperature, pressure and volume are inversely proportional:</p>
+      <div class="eq">P₁V₁ = P₂V₂ &nbsp;&nbsp;(P × V = constant)</div>
+      <p>The pressure comes from gas molecules hitting the walls. Halve the volume and each molecule reaches the plunger twice as often, so the pressure doubles. Watch the <b>hits per second</b> readout rise and fall with the pressure.</p>
+      <p class="muted" style="font-size:13.5px">Model assumptions: ideal gas, temperature held constant (a slow compression lets heat escape), no leaks, and the gas in the tube and gauge is ignored. This gauge reads <b>absolute</b> pressure. Many real dial gauges read gauge pressure, which is the pressure above atmospheric.</p>
+    </div>
+    <div class="panel">
+      <h2>Try this</h2>
+      <ol>
+        <li>With the valve sealed at 30 mL, read the pressure. It should be about 1 atm.</li>
+        <li>Predict the pressure at 15 mL, then push the plunger there to check.</li>
+        <li>Record at least six readings between 10 and 60 mL. Look at the P×V column. What do you notice?</li>
+        <li>Switch the graph to <b>P vs 1/V</b>. What shape is it, and what does the slope mean?</li>
+        <li>Open the valve, move to 50 mL, seal it, and repeat. Why is P×V different now?</li>
+      </ol>
+      <p class="muted" style="font-size:13.5px">For lab use, turn on <b>Read pressure from gauge only</b>. The digital readout is hidden and students type in the values they read from the dial.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const X0=250, K=7, VMIN=10, VMAX=60, YT=106, YB=194, R=4;
+const P_ATM=101.325, V_START=30, N0=40;
+const UNITS={
+  kPa:{f:1,max:700,step:100,minor:10,dp:1},
+  atm:{f:1/101.325,max:7,step:1,minor:10,dp:3},
+  mmHg:{f:7.50062,max:5600,step:800,minor:8,dp:0},
+  psi:{f:0.145038,max:100,step:10,minor:10,dp:2}
+};
+const $=id=>document.getElementById(id);
+const svg=$('app');
+const st={V:V_START,k:P_ATM*V_START,open:false,unit:'kPa',showMol:true,gaugeOnly:false,noise:false,graph:'PV',fit:true};
+const rows=[];
+let particles=[], hits=[], needleA=135;
+
+const P=()=>st.open?P_ATM:st.k/st.V;
+const U=()=>UNITS[st.unit];
+const fmtP=kpa=>(kpa*U().f).toFixed(U().dp);
+const fmtPV=x=>{const a=Math.abs(x);return x.toFixed(a>=1000?0:a>=100?1:a>=10?2:3)};
+
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+
+// barrel graduations
+(function(){
+  const g=$('grads');
+  for(let v=0;v<=60;v++){
+    const x=X0+v*K, len=v%10===0?16:v%5===0?11:6;
+    el('line',{x1:x,y1:100,x2:x,y2:100+len,stroke:'var(--ink)','stroke-opacity':.55,'stroke-width':v%5===0?1.4:1},g);
+    if(v%10===0){const t=el('text',{x:x,y:93,'text-anchor':'middle','font-size':12,fill:'var(--ink)'},g);t.textContent=v}
+  }
+})();
+
+// gauge dial
+function ang(val){return 135+270*Math.min(val,U().max)/U().max}
+function buildDial(){
+  const g=$('dial');g.innerHTML='';
+  const u=U(), n=(u.max/u.step)*u.minor;
+  for(let i=0;i<=n;i++){
+    const v=i*u.step/u.minor, a=ang(v)*Math.PI/180;
+    const major=i%u.minor===0, mid=!major&&u.minor%2===0&&i%(u.minor/2)===0;
+    const r1=major?68:mid?74:78, r2=84;
+    el('line',{x1:110+r1*Math.cos(a),y1:150+r1*Math.sin(a),x2:110+r2*Math.cos(a),y2:150+r2*Math.sin(a),
+      stroke:'var(--ink)','stroke-width':major?2:mid?1.3:.8,'stroke-opacity':major?1:.7},g);
+    if(major){
+      const t=el('text',{x:110+56*Math.cos(a),y:150+56*Math.sin(a)+4,'text-anchor':'middle','font-size':u.max>=1000?9.5:11,'font-weight':600,fill:'var(--ink)'},g);
+      t.textContent=v;
+    }
+  }
+  $('gUnit').textContent=st.unit;
+}
+
+// molecules
+function newParticle(x,vxPositive){
+  const s=Math.min(420,Math.max(50,140*Math.sqrt(-2*Math.log(Math.random()||1e-9))));
+  const th=Math.random()*2*Math.PI;
+  const face=X0+st.V*K;
+  const p={x:x!=null?x:X0+R+Math.random()*(face-X0-2*R),y:YT+R+Math.random()*(YB-YT-2*R),vx:s*Math.cos(th),vy:s*Math.sin(th)};
+  if(vxPositive)p.vx=Math.abs(p.vx);
+  p.el=el('circle',{r:R,class:'mol',cx:p.x,cy:p.y},$('mols'));
+  return p;
+}
+function resetParticles(){$('mols').innerHTML='';particles=[];hits=[];const n=Math.round(N0*st.V/V_START);for(let i=0;i<n;i++)particles.push(newParticle())}
+
+function stepParticles(dt,t){
+  const face=X0+st.V*K, xmin=X0+R, xmax=face-R, ymin=YT+R, ymax=YB-R;
+  if(st.open){ // gas flows through the vent until the inside matches the room
+    const target=Math.round(N0*st.V/V_START);
+    for(let i=0;i<2&&particles.length<target;i++)particles.push(newParticle(xmin+1,true));
+    for(let i=0;i<2&&particles.length>target;i++){
+      let m=0;for(let j=1;j<particles.length;j++)if(particles[j].x<particles[m].x)m=j;
+      particles[m].el.remove();particles.splice(m,1);
+    }
+  }
+  for(const p of particles){
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    if(p.x<xmin){p.x=2*xmin-p.x;p.vx=Math.abs(p.vx)}
+    if(p.x>xmax){if(p.vx>0){p.vx=-p.vx;hits.push(t)}p.x=2*xmax-p.x}
+    if(p.x>xmax)p.x=xmax; if(p.x<xmin)p.x=xmin;
+    if(p.y<ymin){p.y=2*ymin-p.y;p.vy=Math.abs(p.vy)}
+    if(p.y>ymax){p.y=2*ymax-p.y;p.vy=-Math.abs(p.vy)}
+    if(st.showMol){p.el.setAttribute('cx',p.x.toFixed(1));p.el.setAttribute('cy',p.y.toFixed(1))}
+  }
+  while(hits.length&&hits[0]<t-4000)hits.shift();
+}
+
+// state updates
+function setVolume(v){
+  v=Math.min(VMAX,Math.max(VMIN,v));
+  st.V=v; if(st.open)st.k=P_ATM*v;
+  const face=X0+v*K;
+  $('plunger').setAttribute('transform','translate('+face+',0)');
+  $('plunger').setAttribute('aria-valuenow',v.toFixed(1));
+  $('gas').setAttribute('width',face-X0);
+  $('slider').value=v;
+  updateReadouts();drawGraph();
+}
+function updateReadouts(){
+  const p=P();
+  $('rV').textContent=st.V.toFixed(1);
+  $('rPu').textContent=st.unit; $('rPVu').textContent=st.unit+'·mL';
+  if(st.gaugeOnly){$('rP').textContent='read gauge';$('rPu').textContent='';$('rPV').textContent='—';$('rPVu').textContent=''}
+  else{$('rP').textContent=fmtP(p);$('rPV').textContent=fmtPV(p*U().f*st.V)}
+}
+function setValve(open){
+  // Opening vents the syringe to room pressure. Sealing traps the gas at room pressure,
+  // so P×V is fixed from that moment on.
+  if(open!==st.open&&!st.open){st.k=P_ATM*st.V} // opening: pressure drops/rises to room
+  if(open!==st.open&&st.open){st.k=P_ATM*st.V}  // sealing: trap room-pressure air
+  st.open=open;
+  const b=$('valveBtn');
+  b.textContent=open?'Valve: open to air':'Valve: sealed';b.className=open?'open':'sealed';
+  const L=$('valveLabel');L.textContent=open?'OPEN':'SEALED';L.setAttribute('fill',open?'var(--warn)':'var(--ok)');
+  $('valveHandle').setAttribute('transform',open?'rotate(90)':'');
+
+  updateReadouts();drawGraph();
+}
+
+// dragging the plunger
+function svgX(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse()).x}
+let grab=null;
+const pl=$('plunger');
+pl.addEventListener('pointerdown',e=>{grab=svgX(e)-(X0+st.V*K);pl.setPointerCapture(e.pointerId);pl.classList.add('drag');e.preventDefault()});
+pl.addEventListener('pointermove',e=>{if(grab===null)return;setVolume((svgX(e)-grab-X0)/K)});
+const endDrag=()=>{grab=null;pl.classList.remove('drag')};
+pl.addEventListener('pointerup',endDrag);pl.addEventListener('pointercancel',endDrag);
+pl.addEventListener('keydown',e=>{
+  const d={ArrowLeft:-.5,ArrowDown:-.5,ArrowRight:.5,ArrowUp:.5,PageDown:-5,PageUp:5}[e.key];
+  if(d){setVolume(Math.round((st.V+d)*2)/2);e.preventDefault()}
+  if(e.key==='Home'){setVolume(VMIN);e.preventDefault()} if(e.key==='End'){setVolume(VMAX);e.preventDefault()}
+});
+$('slider').addEventListener('input',e=>setVolume(+e.target.value));
+$('valveBtn').addEventListener('click',()=>setValve(!st.open));
+$('valve').addEventListener('click',()=>setValve(!st.open));
+$('valve').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){setValve(!st.open);e.preventDefault()}});
+$('unit').addEventListener('change',e=>{st.unit=e.target.value;buildDial();updateReadouts();renderTable();drawGraph()});
+$('showMol').addEventListener('change',e=>{st.showMol=e.target.checked;$('mols').style.display=st.showMol?'':'none'});
+$('gaugeOnly').addEventListener('change',e=>{st.gaugeOnly=e.target.checked;updateReadouts();drawGraph()});
+$('noise').addEventListener('change',e=>{st.noise=e.target.checked});
+$('reset').addEventListener('click',()=>{st.V=V_START;setValve(false);st.k=P_ATM*V_START;setVolume(V_START);resetParticles();updateReadouts()});
+
+// data table
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+$('record').addEventListener('click',()=>{
+  let p=P(); if(st.noise)p*=1+0.01*gauss();
+  rows.push(st.gaugeOnly?{V:st.V,p:null,manual:true}:{V:st.V,p:p,manual:false});
+  renderTable();drawGraph();
+  const w=document.querySelector('.tablewrap');w.scrollTop=w.scrollHeight;
+  if(st.gaugeOnly){const ins=document.querySelectorAll('#tbody input');if(ins.length)ins[ins.length-1].focus()}
+});
+$('clear').addEventListener('click',()=>{rows.length=0;renderTable();drawGraph()});
+function derived(r){if(r.p==null)return['—'];return[fmtPV(r.p*U().f*r.V)]}
+function renderTable(){
+  $('thP').textContent='P ('+st.unit+')';$('thPV').textContent='P×V ('+st.unit+'·mL)';
+  const tb=$('tbody');
+  if(!rows.length){tb.innerHTML='<tr><td colspan="6" class="empty">No readings yet. Move the plunger and press Record reading.</td></tr>';updateFit();return}
+  tb.innerHTML=rows.map((r,i)=>{
+    const pCell=r.manual?'<input type="number" step="any" data-i="'+i+'" value="'+(r.p!=null?fmtP(r.p):'')+'" placeholder="from gauge">':fmtP(r.p);
+    return '<tr><td>'+(i+1)+'</td><td>'+r.V.toFixed(1)+'</td><td>'+pCell+'</td><td class="pv">'+derived(r)[0]+'</td><td>'+(1/r.V).toFixed(4)+'</td><td><button class="del" data-del="'+i+'" title="Delete row">✕</button></td></tr>';
+  }).join('');
+  updateFit();
+}
+$('tbody').addEventListener('input',e=>{
+  const i=e.target.dataset.i;if(i==null)return;
+  const val=parseFloat(e.target.value);
+  rows[i].p=isFinite(val)?val/U().f:null;
+  e.target.closest('tr').querySelector('.pv').textContent=derived(rows[i])[0];
+  updateFit();drawGraph();
+});
+$('tbody').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){rows.splice(+d,1);renderTable();drawGraph()}});
+$('copy').addEventListener('click',()=>{
+  const u=st.unit;
+  const csv=['Volume (mL),Pressure ('+u+'),PV ('+u+'*mL),1/V (1/mL)'].concat(rows.filter(r=>r.p!=null).map(r=>[r.V.toFixed(1),fmtP(r.p),fmtPV(r.p*U().f*r.V),(1/r.V).toFixed(5)].join(','))).join('\n');
+  const box=$('csvBox');
+  const done=()=>{$('toast').textContent=' Copied to clipboard.';setTimeout(()=>$('toast').textContent='',2000)};
+  const fallback=()=>{box.style.display='block';box.value=csv;box.focus();box.select();$('toast').textContent=' Copy the text below.'};
+  try{navigator.clipboard.writeText(csv).then(done,fallback)}catch(err){fallback()}
+});
+
+function fitStats(){
+  const pts=rows.filter(r=>r.p!=null).map(r=>r.p*U().f*r.V);
+  if(!pts.length)return null;
+  const m=pts.reduce((a,b)=>a+b,0)/pts.length;
+  const sd=Math.sqrt(pts.reduce((a,b)=>a+(b-m)*(b-m),0)/pts.length);
+  return{C:m,spread:sd/m*100,n:pts.length};
+}
+function updateFit(){
+  const f=fitStats();
+  $('fit').innerHTML=!f?'':f.n<2?'Record more readings to compare P×V.':
+    'Average P×V = <b>'+fmtPV(f.C)+' '+st.unit+'·mL</b> across '+f.n+' readings (varies by ±'+f.spread.toFixed(1)+'%).';
+}
+
+// graph
+$('gPV').addEventListener('click',()=>{st.graph='PV';$('gPV').classList.add('on');$('gInv').classList.remove('on');drawGraph()});
+$('gInv').addEventListener('click',()=>{st.graph='inv';$('gInv').classList.add('on');$('gPV').classList.remove('on');drawGraph()});
+$('showFit').addEventListener('change',e=>{st.fit=e.target.checked;drawGraph()});
+function niceStep(raw){const e=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/e;return(f<=1?1:f<=2?2:f<=5?5:10)*e}
+function drawGraph(){
+  const c=$('graph'),w=c.clientWidth,h=c.clientHeight;if(!w)return;
+  const dpr=window.devicePixelRatio||1;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+  const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+  const ink=col('--ink'),muted=col('--muted'),line=col('--line'),acc=col('--accent'),hot=col('--hot');
+  const f=U().f, inv=st.graph==='inv';
+  const pts=rows.filter(r=>r.p!=null).map(r=>({x:inv?1/r.V:r.V,y:r.p*f}));
+  const xMax=inv?0.1:60;
+  let yTop=Math.max(350*f,...pts.map(p=>p.y),st.gaugeOnly?0:P()*f)*1.08;
+  const ys=niceStep(yTop/5);yTop=Math.ceil(yTop/ys)*ys;
+  const xs=inv?0.02:10;
+  const m={l:62,r:18,t:14,b:46},W=w-m.l-m.r,H=h-m.t-m.b;
+  const X=x=>m.l+x/xMax*W, Y=y=>m.t+H-y/yTop*H;
+  ctx.font='12px system-ui,sans-serif';ctx.lineWidth=1;
+  ctx.strokeStyle=line;ctx.fillStyle=muted;ctx.textAlign='right';ctx.textBaseline='middle';
+  const ydp=Math.max(0,-Math.floor(Math.log10(ys)));
+  for(let y=0;y<=yTop+1e-9;y+=ys){ctx.beginPath();ctx.moveTo(m.l,Y(y));ctx.lineTo(m.l+W,Y(y));ctx.stroke();ctx.fillText(y.toFixed(ydp),m.l-8,Y(y))}
+  ctx.textAlign='center';ctx.textBaseline='top';
+  for(let x=0;x<=xMax+1e-9;x+=xs){ctx.beginPath();ctx.moveTo(X(x),m.t);ctx.lineTo(X(x),m.t+H);ctx.stroke();ctx.fillText(inv?x.toFixed(2):x,X(x),m.t+H+6)}
+  ctx.fillStyle=ink;ctx.fillText(inv?'1/V  (mL⁻¹)':'Volume V  (mL)',m.l+W/2,m.t+H+26);
+  ctx.save();ctx.translate(14,m.t+H/2);ctx.rotate(-Math.PI/2);ctx.textBaseline='middle';ctx.fillText('Pressure P  ('+st.unit+')',0,0);ctx.restore();
+  ctx.strokeStyle=muted;ctx.beginPath();ctx.moveTo(m.l,m.t);ctx.lineTo(m.l,m.t+H);ctx.lineTo(m.l+W,m.t+H);ctx.stroke();
+  // best fit
+  const fs=fitStats();
+  ctx.save();ctx.beginPath();ctx.rect(m.l,m.t,W,H);ctx.clip();
+  if(st.fit&&fs&&fs.n>=2){
+    ctx.strokeStyle=acc;ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();
+    if(inv){ctx.moveTo(X(0),Y(0));ctx.lineTo(X(xMax),Y(fs.C*xMax))}
+    else{let first=true;for(let v=4;v<=60;v+=0.25){const yy=fs.C/v;if(first){ctx.moveTo(X(v),Y(yy));first=false}else ctx.lineTo(X(v),Y(yy))}}
+    ctx.stroke();ctx.setLineDash([]);
+  }
+  ctx.fillStyle=hot;
+  for(const p of pts){ctx.beginPath();ctx.arc(X(p.x),Y(p.y),5,0,2*Math.PI);ctx.fill()}
+  if(!st.gaugeOnly){ // live position
+    const cx=X(inv?1/st.V:st.V),cy=Y(P()*f);
+    ctx.strokeStyle=acc;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,7,0,2*Math.PI);ctx.stroke();
+  }
+  ctx.restore();
+  if(!pts.length){ctx.fillStyle=muted;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('The ring shows the syringe now. Recorded readings appear as dots.',m.l+W/2,m.t+22)}
+}
+new ResizeObserver(drawGraph).observe($('graph'));
+if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener&&matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawGraph);
+
+// animation loop
+let last=performance.now(),lastText=0;
+function frame(t){
+  const dt=Math.min(0.05,(t-last)/1000);last=t;
+  stepParticles(dt,t);
+  const target=ang(P()*U().f);
+  needleA+=(target-needleA)*Math.min(1,dt*9);
+  $('needle').setAttribute('transform','translate(110,150) rotate('+needleA.toFixed(2)+')');
+  if(t-lastText>300){lastText=t;$('rH').textContent=hits.length?Math.round(hits.length/4):'…'}
+  requestAnimationFrame(frame);
+}
+
+buildDial();setVolume(V_START);resetParticles();renderTable();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charles's Law: Syringe in a Temperature Bath</title>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#ffffff; --ink:#1c2230; --muted:#5b6476; --line:#dde2ea;
+  --accent:#2563eb; --accent-soft:rgba(37,99,235,.1); --hot:#e0522b;
+  --glass:rgba(205,222,240,.30); --sglass:rgba(235,242,250,.55); --edge:#8ea2b9;
+  --metal:#a3acb8; --metal-dark:#6f7884; --rubber:#2a2e35; --rod:#e3e7ec; --rod-edge:#9aa4b0;
+  --gas:rgba(56,132,255,.14); --mol:#2563eb; --ok:#1f8a4c; --warn:#b45309; --plate:#3a3f47;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#11141a; --panel:#1a1f28; --ink:#e7ebf2; --muted:#9aa3b5; --line:#2c3442;
+    --accent:#6ea1ff; --accent-soft:rgba(110,161,255,.14); --hot:#ff7a55;
+    --glass:rgba(140,170,200,.10); --sglass:rgba(20,26,34,.75); --edge:#6b7f96;
+    --metal:#7d8794; --metal-dark:#5a636f; --rubber:#08090b; --rod:#3a424f; --rod-edge:#59626f;
+    --gas:rgba(110,161,255,.16); --mol:#86b4ff; --ok:#4cc38a; --warn:#f0a050; --plate:#262a31;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stage{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:22px;align-items:start}
+svg#app{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+#cap{cursor:pointer}
+.mol{fill:var(--mol)}
+.readouts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.card .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.card .v{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}
+.card .u{font-size:14px;color:var(--muted);font-weight:500;margin-left:4px}
+.card .s{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pnote{font-size:13.5px;color:var(--muted);margin-top:10px}
+.ctl{margin-top:16px}
+.ctl h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
+.tempRow{display:flex;align-items:center;gap:12px}
+input[type=range]{flex:1;accent-color:var(--hot)}
+input[type=range]#vslider{accent-color:var(--accent)}
+input[type=range]:disabled{opacity:.4}
+.tval{font-size:20px;font-weight:650;min-width:92px;text-align:right;font-variant-numeric:tabular-nums}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.presets button{font-size:13.5px;padding:5px 10px}
+.opts{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.opts label{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+button,input[type=number]{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.55;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover:not(:disabled){filter:brightness(1.08)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 12px}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+#capBtn.sealed{color:var(--ok);border-color:var(--ok)}
+#capBtn.open{color:var(--warn);border-color:var(--warn)}
+.status{font-size:14px;margin-top:10px;min-height:22px}
+.status.settling{color:var(--warn)} .status.ready{color:var(--ok)}
+.small{font-size:13px;color:var(--muted);margin-top:6px}
+.grid{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.spacer{flex:1}
+.tablewrap{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);font-weight:600;color:var(--muted);font-size:12.5px}
+td:first-child,th:first-child{text-align:left}
+td input{width:90px;padding:3px 6px;text-align:right}
+td .del{border:0;background:none;color:var(--muted);padding:2px 6px}
+td .del:hover{color:var(--hot)}
+.empty{color:var(--muted);text-align:center;padding:24px;white-space:normal}
+canvas#graph{width:100%;height:330px;display:block}
+.fit{font-size:14px;color:var(--muted);margin-top:8px;min-height:21px}
+.fit b{color:var(--ink)}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.info ol{padding-left:20px;margin:6px 0}
+.info li{margin:4px 0}
+.eq{font-size:20px;font-weight:600;text-align:center;margin:8px 0 12px;letter-spacing:.02em}
+.muted{color:var(--muted)}
+#csvBox{display:none;width:100%;height:110px;margin-top:8px;font:12px ui-monospace,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px}
+.toast{font-size:13px;color:var(--ok)}
+@media (max-width:860px){
+  .stage,.grid,.info{grid-template-columns:1fr}
+  svg#app{max-width:420px;margin:0 auto}
+}
+</style>
+</head>
+<body>
+<main>
+  <p style="margin:0 0 10px;font-size:14px"><a href="index.html" style="color:var(--accent);text-decoration:none">← All gas law demos</a></p>
+  <h1>Charles's Law: Volume and Temperature</h1>
+  <p class="sub">A syringe with its tip capped stands in a bath. The plunger slides freely, so the gas inside always stays at room pressure. Change the bath temperature and watch the volume change.</p>
+
+  <section class="panel stage">
+    <svg id="app" viewBox="125 22 360 492" aria-label="Capped syringe standing in a temperature bath">
+      <defs><clipPath id="liqClip"><rect x="163" y="225" width="284" height="225" rx="10"/></clipPath></defs>
+
+      <!-- hot plate -->
+      <rect x="140" y="456" width="330" height="30" rx="6" fill="var(--plate)"/>
+      <rect id="plateTop" x="146" y="456" width="318" height="6" rx="3" fill="#e0522b" opacity="0"/>
+      <circle cx="440" cy="473" r="7" fill="var(--metal)" stroke="var(--metal-dark)"/>
+      <text id="plateLabel" x="160" y="477" font-size="10" font-weight="700" letter-spacing="1" fill="#ff9b7a" opacity="0">HEATING</text>
+
+      <!-- bath -->
+      <rect id="liquid" x="163" y="225" width="284" height="225" fill="rgb(120,170,230)" opacity=".42"/>
+      <g id="extras" clip-path="url(#liqClip)"></g>
+      <g id="bubbles" clip-path="url(#liqClip)"></g>
+      <line x1="163" y1="225" x2="447" y2="225" stroke="var(--edge)" opacity=".6"/>
+
+      <!-- syringe barrel (0 mL at y=420, 4 px per mL) -->
+      <rect x="272" y="172" width="56" height="256" rx="5" fill="var(--sglass)"/>
+      <rect id="gas" x="276" y="300" width="48" height="120" fill="var(--gas)"/>
+      <g id="mols"></g>
+      <rect x="272" y="172" width="56" height="256" rx="5" fill="none" stroke="var(--edge)" stroke-width="2"/>
+      <rect x="276" y="176" width="48" height="244" fill="none" stroke="var(--edge)" opacity=".45"/>
+      <rect x="279" y="180" width="4" height="236" rx="2" fill="#fff" opacity=".25"/>
+      <rect x="292" y="428" width="16" height="9" fill="var(--sglass)" stroke="var(--edge)"/>
+      <g id="grads"></g>
+      <rect x="252" y="166" width="96" height="9" rx="3" fill="var(--sglass)" stroke="var(--edge)" stroke-width="1.5"/>
+
+      <!-- tip cap -->
+      <g id="cap" role="button" tabindex="0" aria-label="Put on or take off the tip cap">
+        <rect id="capBody" x="288" y="434" width="24" height="14" rx="4" fill="var(--rubber)"/>
+        <rect x="270" y="425" width="60" height="28" fill="transparent"/>
+      </g>
+      <text id="capLabel" x="334" y="447" font-size="9.5" font-weight="700" fill="var(--ok)">CAPPED</text>
+
+      <!-- plunger, drawn with its face at y = 0 -->
+      <g id="plunger">
+        <rect x="276" y="-14" width="48" height="14" rx="3" fill="var(--rubber)"/>
+        <rect x="293" y="-200" width="14" height="186" fill="var(--rod)" stroke="var(--rod-edge)"/>
+        <rect x="266" y="-212" width="68" height="12" rx="5" fill="var(--rod)" stroke="var(--rod-edge)" stroke-width="1.5"/>
+      </g>
+
+      <!-- thermometer -->
+      <g>
+        <rect x="414" y="176" width="12" height="252" rx="6" fill="var(--panel)" stroke="var(--edge)" stroke-width="1.5"/>
+        <rect id="mercury" x="417.5" y="300" width="5" height="130" rx="2.5" fill="#e0522b"/>
+        <circle cx="420" cy="434" r="11" fill="#e0522b" stroke="var(--edge)" stroke-width="1.5"/>
+        <g id="tticks"></g>
+      </g>
+
+      <!-- beaker -->
+      <path d="M158 200 L158 440 Q158 452 170 452 L440 452 Q452 452 452 440 L452 200" fill="var(--glass)" stroke="var(--edge)" stroke-width="2.5"/>
+      <line x1="152" y1="200" x2="164" y2="200" stroke="var(--edge)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="446" y1="200" x2="458" y2="200" stroke="var(--edge)" stroke-width="2.5" stroke-linecap="round"/>
+
+      <text id="bathName" x="305" y="505" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">Bath: water, 20 °C</text>
+    </svg>
+
+    <div>
+      <div class="readouts">
+        <div class="card"><div class="k">Gas temperature</div><div class="v"><span id="rT">20.0</span><span class="u">°C</span></div><div class="s"><span id="rTK">293.15</span> K</div></div>
+        <div class="card"><div class="k">Volume</div><div class="v"><span id="rV">30.0</span><span class="u" id="rVu">mL</span></div></div>
+        <div class="card"><div class="k">V ÷ T (kelvin)</div><div class="v"><span id="rVT">0.1023</span><span class="u" id="rVTu">mL/K</span></div></div>
+        <div class="card"><div class="k">Average molecule speed</div><div class="v"><span id="rS">502</span><span class="u">m/s</span></div></div>
+      </div>
+      <p class="pnote">Pressure stays at <b>1 atm (101.3 kPa)</b>. The plunger slides freely, so it moves until the gas inside pushes back exactly as hard as the air outside.</p>
+
+      <div class="ctl">
+        <h3>Bath temperature</h3>
+        <div class="tempRow">
+          <input type="range" id="slider" min="-80" max="150" step="1" value="20" aria-label="Bath temperature in degrees Celsius">
+          <span class="tval"><span id="tSet">20</span> °C</span>
+        </div>
+        <div class="presets">
+          <button data-t="-78">Dry ice bath −78 °C</button>
+          <button data-t="0">Ice water 0 °C</button>
+          <button data-t="20">Room 20 °C</button>
+          <button data-t="60">Hot water 60 °C</button>
+          <button data-t="100">Boiling water 100 °C</button>
+          <button data-t="150">Oil bath 150 °C</button>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+
+      <div class="ctl">
+        <h3>Amount of air</h3>
+        <div class="opts">
+          <button id="capBtn" class="sealed" title="Take the cap off to let air in or out, then put it back on">Tip: capped</button>
+          <label style="flex:1;min-width:220px">Set volume <input type="range" id="vslider" min="8" max="41" step="0.5" value="30" disabled aria-label="Syringe volume while the cap is off"></label>
+        </div>
+        <div class="small" id="capNote">Take the cap off to set a different amount of air, then cap it again.</div>
+      </div>
+
+      <div class="ctl">
+        <h3>Options</h3>
+        <div class="opts">
+          <label><input type="checkbox" id="showMol" checked> Show molecules</label>
+          <label><input type="checkbox" id="scaleOnly"> Read volume from syringe only</label>
+          <label><input type="checkbox" id="noise"> Add measurement error (±1%)</label>
+          <label><input type="checkbox" id="fast"> Instant temperature change</label>
+          <button id="reset">Reset</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <div class="row">
+        <h2 style="margin:0">Data</h2><span class="spacer"></span>
+        <button class="primary" id="record">Record reading</button>
+        <button id="copy">Copy CSV</button>
+        <button id="clear">Clear</button>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>#</th><th>T (°C)</th><th>T (K)</th><th>V (mL)</th><th>V/T (mL/K)</th><th></th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <span id="toast" class="toast"></span>
+      <textarea id="csvBox" readonly></textarea>
+    </div>
+    <div class="panel">
+      <div class="row">
+        <h2 style="margin:0">Graph</h2><span class="spacer"></span>
+        <div class="seg"><button id="gC" class="on">V vs T (°C)</button><button id="gK">V vs T (K)</button></div>
+        <label style="font-size:14px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="showFit" checked> Best fit</label>
+        <label style="font-size:14px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="extrap"> Extend to V = 0</label>
+      </div>
+      <canvas id="graph"></canvas>
+      <div class="fit" id="fit"></div>
+    </div>
+  </section>
+
+  <section class="info">
+    <div class="panel">
+      <h2>What is happening</h2>
+      <p>For a fixed amount of gas at constant pressure, volume is directly proportional to the absolute (kelvin) temperature:</p>
+      <div class="eq">V₁ / T₁ = V₂ / T₂ &nbsp;&nbsp;(T in kelvin)</div>
+      <p>Heating the gas makes its molecules move faster and hit the plunger harder. The plunger is pushed up until the gas spreads out enough that its pressure matches the air outside again. Cooling does the opposite, and the plunger sinks.</p>
+      <p>If you plot volume against temperature in °C and extend the line, it reaches zero volume near <b>−273 °C</b>, which is absolute zero. Real gases turn to liquid before that, but the trend still points to the same temperature found with Gay-Lussac's Law.</p>
+      <p class="muted" style="font-size:13.5px">Model assumptions: ideal gas, a weightless plunger with no friction, no leaks, and pressure held at 1 atm. The gas takes a few seconds to reach the bath temperature, just as in a real lab.</p>
+    </div>
+    <div class="panel">
+      <h2>Try this</h2>
+      <ol>
+        <li>At room temperature (20 °C), note the volume of air in the capped syringe.</li>
+        <li>Predict the volume in boiling water (100 °C). Does it go up by 5 times, as the °C numbers suggest? Check it.</li>
+        <li>Record readings at six or more temperatures from −78 °C to 150 °C. Wait for the plunger to stop moving each time.</li>
+        <li>Look at the V/T column. What do you notice?</li>
+        <li>On the <b>V vs T (°C)</b> graph, turn on <b>Extend to V = 0</b>. Where does the line cross zero volume?</li>
+        <li>Take the cap off, set 15 mL, cap it again, and repeat. Does the line still point to the same temperature?</li>
+      </ol>
+      <p class="muted" style="font-size:13.5px">For lab use, turn on <b>Read volume from syringe only</b>. The digital volume is hidden and students type in the values they read from the scale on the syringe.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const Y0=420, KPX=4, VMAXB=60;          // syringe: 0 mL at y=420, 4 px per mL, 60 mL barrel
+const XL=276, XR=324, R=3;
+const T_ROOM=20, V_START=30, N0=32, TAU=1.2, TMIN=-80, TMAX=150;
+const $=id=>document.getElementById(id);
+const K=c=>c+273.15;
+const st={Tb:T_ROOM,Tg:T_ROOM,c:V_START/K(T_ROOM),open:false,Vopen:V_START,showMol:true,scaleOnly:false,noise:false,fast:false,graph:'C',fit:true,extrap:false};
+const rows=[];
+let particles=[],bubbles=[];
+
+const V=()=>st.open?st.Vopen:st.c*K(st.Tg);
+const fmtR=x=>x.toFixed(x>=1?3:4);
+const settled=()=>Math.abs(st.Tb-st.Tg)<0.05;
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+
+// syringe scale
+(function(){
+  const g=$('grads');
+  for(let v=0;v<=VMAXB;v++){
+    const y=Y0-v*KPX,len=v%10===0?14:v%5===0?10:6;
+    el('line',{x1:272,y1:y,x2:272+len,y2:y,stroke:'var(--ink)','stroke-opacity':.6,'stroke-width':v%5===0?1.3:.8},g);
+    if(v%10===0){const t=el('text',{x:268,y:y+4,'text-anchor':'end','font-size':11,fill:'var(--ink)'},g);t.textContent=v}
+  }
+  const t=el('text',{x:268,y:Y0-55*KPX+4,'text-anchor':'end','font-size':10,fill:'var(--muted)'},g);t.textContent='mL';
+})();
+
+// thermometer scale
+const TY=T=>405-(T+80)/230*210;
+(function(){
+  const g=$('tticks');
+  for(let T=-80;T<=150;T+=10){
+    const y=TY(T),maj=T%50===0;
+    el('line',{x1:414,y1:y,x2:414+(maj?6:3.5),y2:y,stroke:'var(--ink)','stroke-opacity':.7,'stroke-width':maj?1.2:.8},g);
+    if(maj){const t=el('text',{x:430,y:y+3.5,'font-size':9.5,fill:'var(--ink)'},g);t.textContent=T}
+  }
+  const t=el('text',{x:420,y:170,'text-anchor':'middle','font-size':9.5,fill:'var(--muted)'},g);t.textContent='°C';
+})();
+
+// molecules: speed grows with the square root of kelvin temperature
+function faceY(){return Y0-V()*KPX}
+function newParticle(atTip){
+  const s=Math.min(380,Math.max(40,95*Math.sqrt(-2*Math.log(Math.random()||1e-9))));
+  const th=Math.random()*2*Math.PI,top=faceY()+R,bot=Y0-R;
+  const p={x:XL+R+Math.random()*(XR-XL-2*R),y:atTip?bot-1:top+Math.random()*(bot-top),vx:s*Math.cos(th),vy:s*Math.sin(th)};
+  if(atTip)p.vy=-Math.abs(p.vy);
+  p.el=el('circle',{r:R,class:'mol',cx:p.x,cy:p.y},$('mols'));return p;
+}
+function resetParticles(){$('mols').innerHTML='';particles=[];const n=Math.round(N0*V()/V_START*K(T_ROOM)/K(st.Tg));for(let i=0;i<n;i++)particles.push(newParticle(false))}
+function stepParticles(dt){
+  if(st.open){ // air flows through the open tip until density matches the room
+    const target=Math.round(N0*(V()/V_START)*K(T_ROOM)/K(st.Tg));
+    for(let i=0;i<2&&particles.length<target;i++)particles.push(newParticle(true));
+    for(let i=0;i<2&&particles.length>target;i++){
+      let m=0;for(let j=1;j<particles.length;j++)if(particles[j].y>particles[m].y)m=j;
+      particles[m].el.remove();particles.splice(m,1);
+    }
+  }
+  const s=Math.sqrt(K(st.Tg)/K(T_ROOM)),ymin=faceY()+R,ymax=Y0-R,xmin=XL+R,xmax=XR-R;
+  for(const p of particles){
+    p.x+=p.vx*s*dt;p.y+=p.vy*s*dt;
+    if(p.x<xmin){p.x=2*xmin-p.x;p.vx=Math.abs(p.vx)}
+    if(p.x>xmax){p.x=2*xmax-p.x;p.vx=-Math.abs(p.vx)}
+    if(p.y>ymax){p.y=2*ymax-p.y;p.vy=-Math.abs(p.vy)}
+    if(p.y<ymin){p.y=2*ymin-p.y;p.vy=Math.abs(p.vy)}
+    p.x=Math.min(xmax,Math.max(xmin,p.x));p.y=Math.min(ymax,Math.max(ymin,p.y));
+    if(st.showMol){p.el.setAttribute('cx',p.x.toFixed(1));p.el.setAttribute('cy',p.y.toFixed(1))}
+  }
+}
+function drawSyringe(){
+  const fy=faceY();
+  $('plunger').setAttribute('transform','translate(0,'+fy.toFixed(2)+')');
+  $('gas').setAttribute('y',fy);$('gas').setAttribute('height',Y0-fy);
+}
+
+// bath appearance
+function mix(a,b,t){return a.map((v,i)=>Math.round(v+(b[i]-v)*t))}
+function bathInfo(T){
+  if(T<=-50)return{name:'dry ice and alcohol',kind:'dry'};
+  if(T<0)return{name:'salt and ice brine',kind:'ice'};
+  if(T<=4)return{name:'ice water',kind:'ice'};
+  if(T<=35)return{name:'water',kind:'water'};
+  if(T<100)return{name:'hot water',kind:'water'};
+  if(T===100)return{name:'boiling water',kind:'boil'};
+  return{name:'hot oil',kind:'oil'};
+}
+let lastKind='';
+function drawBath(){
+  const T=st.Tb,info=bathInfo(T);let c;
+  if(info.kind==='oil')c=[222,170,70];
+  else if(T<20)c=mix([150,200,255],[120,170,230],(T+80)/100);
+  else c=mix([120,170,230],[235,150,110],(T-20)/80);
+  $('liquid').setAttribute('fill','rgb('+c.join(',')+')');
+  $('liquid').setAttribute('opacity',info.kind==='oil'?.5:.42);
+  const heat=Math.max(0,Math.min(1,(T-25)/125));
+  $('plateTop').setAttribute('opacity',heat?0.25+0.75*heat:0);
+  $('plateLabel').setAttribute('opacity',heat?1:0);
+  $('bathName').textContent='Bath: '+info.name+', '+T+' °C';
+  $('mercury').setAttribute('y',TY(T));$('mercury').setAttribute('height',434-TY(T));
+  if(info.kind!==lastKind){
+    lastKind=info.kind;const g=$('extras');g.innerHTML='';
+    if(info.kind==='ice'){[[180,227],[370,229],[218,231]].forEach(([x,y],i)=>el('rect',{x,y,width:22,height:18,rx:4,fill:'#fff',opacity:.75,stroke:'#cfe2f5',transform:'rotate('+(i*11-8)+' '+(x+11)+' '+(y+9)+')'},g))}
+    if(info.kind==='dry'){[[175,432],[200,436],[350,430],[372,438],[230,440]].forEach(([x,y])=>el('rect',{x,y,width:16,height:12,rx:3,fill:'#f2f5f8',opacity:.85},g))}
+  }
+}
+function stepBubbles(dt){
+  const kind=bathInfo(st.Tb).kind,g=$('bubbles');
+  const rate=kind==='boil'?40:kind==='dry'?28:0;
+  if(Math.random()<rate*dt){
+    const xs=[172+Math.random()*90,338+Math.random()*65];
+    const b={x:xs[Math.random()<.5?0:1],y:446,r:kind==='boil'?2+Math.random()*3:1.5+Math.random()*2.5,vy:-(60+Math.random()*50)};
+    b.el=el('circle',{r:b.r,fill:'#fff',opacity:kind==='dry'?.7:.55},g);bubbles.push(b);
+  }
+  for(let i=bubbles.length-1;i>=0;i--){
+    const b=bubbles[i];b.y+=b.vy*dt;b.x+=Math.sin(b.y/9)*0.4;
+    if(b.y<227){b.el.remove();bubbles.splice(i,1);continue}
+    b.el.setAttribute('cx',b.x.toFixed(1));b.el.setAttribute('cy',b.y.toFixed(1));
+  }
+}
+
+// readouts
+function updateReadouts(){
+  const v=V(),TK=K(st.Tg);
+  $('rT').textContent=st.Tg.toFixed(1);$('rTK').textContent=TK.toFixed(2);
+  $('rS').textContent=Math.round(Math.sqrt(3*8.314*TK/0.02897));
+  if(st.scaleOnly){$('rV').textContent='read scale';$('rVu').textContent='';$('rVT').textContent='—';$('rVTu').textContent=''}
+  else{$('rV').textContent=v.toFixed(1);$('rVu').textContent='mL';$('rVT').textContent=fmtR(v/TK);$('rVTu').textContent='mL/K'}
+  const s=$('status'),rec=$('record');
+  if(settled()){s.textContent='Steady. The gas is at the bath temperature.';s.className='status ready';rec.disabled=false;rec.textContent='Record reading'}
+  else{s.textContent='Settling… the gas is '+(st.Tg<st.Tb?'warming':'cooling')+' toward '+st.Tb+' °C.';s.className='status settling';rec.disabled=true;rec.textContent='Settling…'}
+}
+
+// limits that keep the plunger inside the barrel over the whole temperature range
+function volLimits(){const TK=K(st.Tg);return{min:Math.ceil(2*7*TK/K(TMIN))/2,max:Math.floor(2*VMAXB*0.98*TK/K(TMAX))/2}}
+function syncVSlider(){
+  const L=volLimits(),vs=$('vslider');vs.min=L.min;vs.max=L.max;
+  if(st.open){st.Vopen=Math.min(L.max,Math.max(L.min,st.Vopen))}
+  vs.value=V();vs.disabled=!st.open;
+}
+
+function setBath(T){
+  T=Math.max(TMIN,Math.min(TMAX,Math.round(T)));st.Tb=T;$('slider').value=T;$('tSet').textContent=T;
+  if(st.fast)st.Tg=T;
+  drawBath();updateReadouts();
+}
+function setCap(open){
+  if(open&&!st.open)st.Vopen=V();             // taking the cap off: volume stays where it is
+  if(!open&&st.open)st.c=st.Vopen/K(st.Tg);   // capping: trap this amount of air
+  st.open=open;
+  const b=$('capBtn');b.textContent=open?'Tip: cap off':'Tip: capped';b.className=open?'open':'sealed';
+  const L=$('capLabel');L.textContent=open?'CAP OFF':'CAPPED';L.setAttribute('fill',open?'var(--warn)':'var(--ok)');
+  $('capBody').setAttribute('transform',open?'translate(-52,2)':'');
+  $('capNote').textContent=open?'Slide to set the amount of air, then put the cap back on. While the cap is off, the volume does not change with temperature because air flows in or out.':'Take the cap off to set a different amount of air, then cap it again.';
+  syncVSlider();updateReadouts();
+}
+
+$('slider').addEventListener('input',e=>setBath(+e.target.value));
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>setBath(+b.dataset.t)));
+$('capBtn').addEventListener('click',()=>setCap(!st.open));
+$('cap').addEventListener('click',()=>setCap(!st.open));
+$('cap').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){setCap(!st.open);e.preventDefault()}});
+$('vslider').addEventListener('input',e=>{if(st.open){st.Vopen=+e.target.value;drawSyringe();updateReadouts()}});
+$('showMol').addEventListener('change',e=>{st.showMol=e.target.checked;$('mols').style.display=st.showMol?'':'none'});
+$('scaleOnly').addEventListener('change',e=>{st.scaleOnly=e.target.checked;updateReadouts();drawGraph()});
+$('noise').addEventListener('change',e=>{st.noise=e.target.checked});
+$('fast').addEventListener('change',e=>{st.fast=e.target.checked;if(st.fast)st.Tg=st.Tb;updateReadouts()});
+$('reset').addEventListener('click',()=>{st.Tg=T_ROOM;setBath(T_ROOM);st.open=false;st.c=V_START/K(T_ROOM);setCap(false);drawSyringe();resetParticles();updateReadouts();drawGraph()});
+
+// data table
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+$('record').addEventListener('click',()=>{
+  if(!settled())return;
+  let v=V();if(st.noise)v*=1+0.01*gauss();
+  const T=Math.round(st.Tg*10)/10;
+  rows.push(st.scaleOnly?{T,v:null,manual:true}:{T,v,manual:false});
+  renderTable();drawGraph();
+  const w=document.querySelector('.tablewrap');w.scrollTop=w.scrollHeight;
+  if(st.scaleOnly){const ins=document.querySelectorAll('#tbody input');if(ins.length)ins[ins.length-1].focus()}
+});
+$('clear').addEventListener('click',()=>{rows.length=0;renderTable();drawGraph()});
+const vtCell=r=>r.v==null?'—':fmtR(r.v/K(r.T));
+function renderTable(){
+  const tb=$('tbody');
+  if(!rows.length){tb.innerHTML='<tr><td colspan="6" class="empty">No readings yet. Set a bath temperature, wait for the plunger to stop, then press Record reading.</td></tr>';updateFit();return}
+  tb.innerHTML=rows.map((r,i)=>{
+    const vCell=r.manual?'<input type="number" step="any" data-i="'+i+'" value="'+(r.v!=null?r.v.toFixed(1):'')+'" placeholder="from scale">':r.v.toFixed(1);
+    return '<tr><td>'+(i+1)+'</td><td>'+r.T.toFixed(1)+'</td><td>'+K(r.T).toFixed(2)+'</td><td>'+vCell+'</td><td class="vt">'+vtCell(r)+'</td><td><button class="del" data-del="'+i+'" title="Delete row">✕</button></td></tr>';
+  }).join('');
+  updateFit();
+}
+$('tbody').addEventListener('input',e=>{
+  const i=e.target.dataset.i;if(i==null)return;
+  const val=parseFloat(e.target.value);rows[i].v=isFinite(val)?val:null;
+  e.target.closest('tr').querySelector('.vt').textContent=vtCell(rows[i]);
+  updateFit();drawGraph();
+});
+$('tbody').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){rows.splice(+d,1);renderTable();drawGraph()}});
+$('copy').addEventListener('click',()=>{
+  const csv=['Temperature (C),Temperature (K),Volume (mL),V/T (mL/K)'].concat(rows.filter(r=>r.v!=null).map(r=>[r.T.toFixed(1),K(r.T).toFixed(2),r.v.toFixed(2),vtCell(r)].join(','))).join('\n');
+  const box=$('csvBox');
+  const done=()=>{$('toast').textContent=' Copied to clipboard.';setTimeout(()=>$('toast').textContent='',2000)};
+  const fallback=()=>{box.style.display='block';box.value=csv;box.focus();box.select();$('toast').textContent=' Copy the text below.'};
+  try{navigator.clipboard.writeText(csv).then(done,fallback)}catch(err){fallback()}
+});
+
+// fits: a straight line in °C (to find absolute zero) and V/T in kelvin
+function fitStats(){
+  const pts=rows.filter(r=>r.v!=null).map(r=>({c:r.T,k:K(r.T),v:r.v}));
+  if(!pts.length)return null;
+  const n=pts.length,ratios=pts.map(q=>q.v/q.k);
+  const m=ratios.reduce((a,b)=>a+b,0)/n;
+  const sd=Math.sqrt(ratios.reduce((a,b)=>a+(b-m)*(b-m),0)/n);
+  let slope=null,icpt=null,zero=null;
+  if(n>=2){
+    const mx=pts.reduce((a,q)=>a+q.c,0)/n,my=pts.reduce((a,q)=>a+q.v,0)/n;
+    let sxx=0,sxy=0;for(const q of pts){sxx+=(q.c-mx)**2;sxy+=(q.c-mx)*(q.v-my)}
+    if(sxx>1e-9){slope=sxy/sxx;icpt=my-slope*mx;if(slope>0)zero=-icpt/slope}
+  }
+  return{n,ratio:m,spread:sd/m*100,slope,icpt,zero,minC:Math.min(...pts.map(q=>q.c)),maxC:Math.max(...pts.map(q=>q.c))};
+}
+const minus=s=>s.replace('-','−');
+function updateFit(){
+  const f=fitStats();let h='';
+  if(f){
+    if(f.n<2)h='Record more readings to compare V/T.';
+    else{
+      h='Average V/T = <b>'+fmtR(f.ratio)+' mL/K</b> across '+f.n+' readings (varies by ±'+f.spread.toFixed(1)+'%).';
+      if(f.zero!=null)h+='<br>The best-fit line reaches zero volume at <b>'+minus(f.zero.toFixed(0))+' °C</b>.';
+      else if(f.slope==null)h+='<br>Record readings at two or more different temperatures to draw a line.';
+    }
+  }
+  $('fit').innerHTML=h;
+}
+
+// graph
+$('gC').addEventListener('click',()=>{st.graph='C';$('gC').classList.add('on');$('gK').classList.remove('on');drawGraph()});
+$('gK').addEventListener('click',()=>{st.graph='K';$('gK').classList.add('on');$('gC').classList.remove('on');drawGraph()});
+$('showFit').addEventListener('change',e=>{st.fit=e.target.checked;drawGraph()});
+$('extrap').addEventListener('change',e=>{st.extrap=e.target.checked;drawGraph()});
+function niceStep(raw){const e=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/e;return(f<=1?1:f<=2?2:f<=5?5:10)*e}
+function drawGraph(){
+  const c=$('graph'),w=c.clientWidth,h=c.clientHeight;if(!w)return;
+  const dpr=window.devicePixelRatio||1;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+  const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+  const ink=col('--ink'),muted=col('--muted'),line=col('--line'),acc=col('--accent'),hot=col('--hot');
+  const isC=st.graph==='C';
+  const pts=rows.filter(r=>r.v!=null).map(r=>({x:isC?r.T:K(r.T),y:r.v}));
+  const xMin=isC?-300:0,xMax=isC?200:450,xs=50;
+  let yTop=Math.max(50,...pts.map(p=>p.y),st.scaleOnly?0:V())*1.08;
+  const ys=niceStep(yTop/5);yTop=Math.ceil(yTop/ys)*ys;
+  const m={l:56,r:18,t:14,b:46},W=w-m.l-m.r,H=h-m.t-m.b;
+  const X=x=>m.l+(x-xMin)/(xMax-xMin)*W,Y=y=>m.t+H-y/yTop*H;
+  ctx.font='12px system-ui,sans-serif';ctx.lineWidth=1;
+  ctx.strokeStyle=line;ctx.fillStyle=muted;ctx.textAlign='right';ctx.textBaseline='middle';
+  for(let y=0;y<=yTop+1e-9;y+=ys){ctx.beginPath();ctx.moveTo(m.l,Y(y));ctx.lineTo(m.l+W,Y(y));ctx.stroke();ctx.fillText(y,m.l-8,Y(y))}
+  ctx.textAlign='center';ctx.textBaseline='top';
+  for(let x=xMin;x<=xMax+1e-9;x+=xs){ctx.beginPath();ctx.moveTo(X(x),m.t);ctx.lineTo(X(x),m.t+H);ctx.stroke();ctx.fillText(x,X(x),m.t+H+6)}
+  ctx.fillStyle=ink;ctx.fillText(isC?'Temperature T  (°C)':'Temperature T  (K)',m.l+W/2,m.t+H+26);
+  ctx.save();ctx.translate(14,m.t+H/2);ctx.rotate(-Math.PI/2);ctx.textBaseline='middle';ctx.fillText('Volume V  (mL)',0,0);ctx.restore();
+  ctx.strokeStyle=muted;ctx.beginPath();ctx.moveTo(m.l,m.t);ctx.lineTo(m.l,m.t+H);ctx.lineTo(m.l+W,m.t+H);ctx.stroke();
+  if(isC){ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(X(0),m.t);ctx.lineTo(X(0),m.t+H);ctx.stroke();ctx.setLineDash([])}
+  const fs=fitStats();
+  ctx.save();ctx.beginPath();ctx.rect(m.l,m.t,W,H);ctx.clip();
+  if(st.fit&&fs&&fs.n>=2){
+    ctx.strokeStyle=acc;ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();
+    if(isC&&fs.slope!=null){
+      const x0=st.extrap&&fs.zero!=null?fs.zero:fs.minC-10,x1=st.extrap?xMax:fs.maxC+10;
+      ctx.moveTo(X(x0),Y(fs.icpt+fs.slope*x0));ctx.lineTo(X(x1),Y(fs.icpt+fs.slope*x1));
+    }else if(!isC){
+      const a=st.extrap?0:K(fs.minC)-10,b=st.extrap?xMax:K(fs.maxC)+10;
+      ctx.moveTo(X(a),Y(fs.ratio*a));ctx.lineTo(X(b),Y(fs.ratio*b));
+    }
+    ctx.stroke();ctx.setLineDash([]);
+    if(st.extrap&&isC&&fs.zero!=null&&fs.zero>xMin){
+      ctx.fillStyle=acc;ctx.beginPath();ctx.arc(X(fs.zero),Y(0),5,0,2*Math.PI);ctx.fill();
+      const lab=minus(fs.zero.toFixed(0))+' °C';ctx.font='600 12px system-ui,sans-serif';
+      const tw=ctx.measureText(lab).width,lx=X(fs.zero)-tw/2-6,ly=Y(0)-30;
+      ctx.fillStyle=col('--panel');ctx.strokeStyle=acc;ctx.lineWidth=1;ctx.beginPath();ctx.rect(lx,ly,tw+12,20);ctx.fill();ctx.stroke();
+      ctx.fillStyle=acc;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lab,lx+(tw+12)/2,ly+10);
+    }
+  }
+  ctx.fillStyle=hot;
+  for(const p of pts){ctx.beginPath();ctx.arc(X(p.x),Y(p.y),5,0,2*Math.PI);ctx.fill()}
+  if(!st.scaleOnly){const cx=X(isC?st.Tg:K(st.Tg)),cy=Y(V());ctx.strokeStyle=acc;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,7,0,2*Math.PI);ctx.stroke()}
+  ctx.restore();
+  if(!pts.length){ctx.fillStyle=muted;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='12px system-ui,sans-serif';ctx.fillText('The ring shows the syringe now. Recorded readings appear as dots.',m.l+W/2,m.t+22)}
+}
+new ResizeObserver(drawGraph).observe($('graph'));
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawGraph)}catch(e){}
+
+// animation loop
+let last=performance.now(),lastUi=0;
+function frame(t){
+  const dt=Math.min(0.05,(t-last)/1000);last=t;
+  if(st.Tg!==st.Tb){
+    st.Tg=st.Tb+(st.Tg-st.Tb)*Math.exp(-dt/TAU);
+    if(Math.abs(st.Tg-st.Tb)<0.02)st.Tg=st.Tb;
+  }
+  drawSyringe();stepParticles(dt);stepBubbles(dt);
+  if(t-lastUi>120){lastUi=t;updateReadouts();syncVSlider();drawGraph()}
+  requestAnimationFrame(frame);
+}
+
+setBath(T_ROOM);drawSyringe();resetParticles();setCap(false);renderTable();updateReadouts();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gay-Lussac's Law: Heated Sphere and Pressure Gauge</title>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#ffffff; --ink:#1c2230; --muted:#5b6476; --line:#dde2ea;
+  --accent:#2563eb; --accent-soft:rgba(37,99,235,.1); --hot:#e0522b;
+  --glass:rgba(205,222,240,.30); --edge:#8ea2b9;
+  --metal:#a3acb8; --metal-dark:#6f7884; --cu1:#e2a874; --cu2:#a8643a; --cut:#eef2f7;
+  --face:#fbfbf8; --mol:#2563eb; --ok:#1f8a4c; --warn:#b45309; --plate:#3a3f47;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#11141a; --panel:#1a1f28; --ink:#e7ebf2; --muted:#9aa3b5; --line:#2c3442;
+    --accent:#6ea1ff; --accent-soft:rgba(110,161,255,.14); --hot:#ff7a55;
+    --glass:rgba(140,170,200,.10); --edge:#6b7f96;
+    --metal:#7d8794; --metal-dark:#5a636f; --cu1:#c98d5c; --cu2:#7f4726; --cut:#0f1319;
+    --face:#0f1319; --mol:#86b4ff; --ok:#4cc38a; --warn:#f0a050; --plate:#262a31;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stage{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:22px;align-items:start}
+svg#app{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+#valve{cursor:pointer}
+.mol{fill:var(--mol)}
+.readouts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.card .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.card .v{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}
+.card .u{font-size:14px;color:var(--muted);font-weight:500;margin-left:4px}
+.card .s{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ctl{margin-top:16px}
+.ctl h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
+.tempRow{display:flex;align-items:center;gap:12px}
+input[type=range]{flex:1;accent-color:var(--hot)}
+.tval{font-size:20px;font-weight:650;min-width:92px;text-align:right;font-variant-numeric:tabular-nums}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.presets button{font-size:13.5px;padding:5px 10px}
+.opts{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.opts label{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+select,button,input[type=number]{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.55;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover:not(:disabled){filter:brightness(1.08)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 12px}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+#valveBtn.sealed{color:var(--ok);border-color:var(--ok)}
+#valveBtn.open{color:var(--warn);border-color:var(--warn)}
+.status{font-size:14px;margin-top:10px;min-height:22px}
+.status.settling{color:var(--warn)} .status.ready{color:var(--ok)}
+.grid{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.spacer{flex:1}
+.tablewrap{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);font-weight:600;color:var(--muted);font-size:12.5px}
+td:first-child,th:first-child{text-align:left}
+td input{width:96px;padding:3px 6px;text-align:right}
+td .del{border:0;background:none;color:var(--muted);padding:2px 6px}
+td .del:hover{color:var(--hot)}
+.empty{color:var(--muted);text-align:center;padding:24px;white-space:normal}
+canvas#graph{width:100%;height:330px;display:block}
+.fit{font-size:14px;color:var(--muted);margin-top:8px;min-height:21px}
+.fit b{color:var(--ink)}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.info ol{padding-left:20px;margin:6px 0}
+.info li{margin:4px 0}
+.eq{font-size:20px;font-weight:600;text-align:center;margin:8px 0 12px;letter-spacing:.02em}
+.muted{color:var(--muted)}
+#csvBox{display:none;width:100%;height:110px;margin-top:8px;font:12px ui-monospace,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px}
+.toast{font-size:13px;color:var(--ok)}
+@media (max-width:860px){
+  .stage,.grid,.info{grid-template-columns:1fr}
+  svg#app{max-width:420px;margin:0 auto}
+}
+</style>
+</head>
+<body>
+<main>
+  <p style="margin:0 0 10px;font-size:14px"><a href="index.html" style="color:var(--accent);text-decoration:none">← All gas law demos</a></p>
+  <h1>Gay-Lussac's Law: Pressure and Temperature</h1>
+  <p class="sub">A sealed metal sphere full of air is connected to a pressure gauge and placed in a bath. Change the bath temperature and watch the pressure change. The volume of the sphere stays the same.</p>
+
+  <section class="panel stage">
+    <svg id="app" viewBox="125 8 360 505" aria-label="Metal sphere in a temperature bath, connected to a pressure gauge">
+      <defs>
+        <radialGradient id="cu" cx="38%" cy="32%" r="75%">
+          <stop offset="0" stop-color="var(--cu1)"/><stop offset="1" stop-color="var(--cu2)"/>
+        </radialGradient>
+        <clipPath id="liqClip"><rect x="163" y="256" width="284" height="194" rx="10"/></clipPath>
+      </defs>
+
+      <!-- hot plate -->
+      <rect x="140" y="456" width="330" height="30" rx="6" fill="var(--plate)"/>
+      <rect id="plateTop" x="146" y="456" width="318" height="6" rx="3" fill="#e0522b" opacity="0"/>
+      <circle cx="440" cy="473" r="7" fill="var(--metal)" stroke="var(--metal-dark)"/>
+      <text id="plateLabel" x="160" y="477" font-size="10" font-weight="700" letter-spacing="1" fill="#ff9b7a" opacity="0">HEATING</text>
+
+      <!-- bath liquid -->
+      <rect id="liquid" x="163" y="256" width="284" height="194" fill="rgb(120,170,230)" opacity=".42"/>
+      <g id="extras" clip-path="url(#liqClip)"></g>
+      <g id="bubbles" clip-path="url(#liqClip)"></g>
+      <line x1="163" y1="256" x2="447" y2="256" stroke="var(--edge)" opacity=".6"/>
+
+      <!-- stem and sphere -->
+      <rect x="293" y="188" width="14" height="94" fill="var(--metal)" stroke="var(--metal-dark)"/>
+      <rect x="288" y="268" width="24" height="16" rx="3" fill="var(--cu2)"/>
+      <circle cx="300" cy="352" r="72" fill="url(#cu)" stroke="var(--cu2)" stroke-width="2"/>
+      <circle cx="300" cy="352" r="60" fill="var(--cut)" stroke="var(--cu2)" stroke-width="1.5"/>
+      <g id="mols"></g>
+      <text x="300" y="434" text-anchor="middle" font-size="9.5" fill="var(--ink)" opacity=".7">cut-away view of the air inside</text>
+
+      <!-- thermometer -->
+      <g id="thermo">
+        <rect x="414" y="176" width="12" height="252" rx="6" fill="var(--panel)" stroke="var(--edge)" stroke-width="1.5"/>
+        <rect id="mercury" x="417.5" y="300" width="5" height="130" rx="2.5" fill="#e0522b"/>
+        <circle cx="420" cy="434" r="11" fill="#e0522b" stroke="var(--edge)" stroke-width="1.5"/>
+        <g id="tticks"></g>
+      </g>
+
+      <!-- beaker -->
+      <path d="M158 228 L158 440 Q158 452 170 452 L440 452 Q452 452 452 440 L452 228" fill="var(--glass)" stroke="var(--edge)" stroke-width="2.5"/>
+      <line x1="152" y1="228" x2="164" y2="228" stroke="var(--edge)" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="446" y1="228" x2="458" y2="228" stroke="var(--edge)" stroke-width="2.5" stroke-linecap="round"/>
+
+      <!-- valve and vent -->
+      <rect x="248" y="217" width="46" height="10" fill="var(--metal)" stroke="var(--metal-dark)"/>
+      <text id="valveLabel" x="246" y="211" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--ok)">SEALED</text>
+      <g id="valve" transform="translate(300,222)" role="button" tabindex="0" aria-label="Toggle vent valve">
+        <circle r="9" fill="var(--metal)" stroke="var(--metal-dark)"/>
+        <rect id="valveHandle" x="-3" y="-16" width="6" height="32" rx="3" fill="var(--metal-dark)"/>
+        <circle r="18" fill="transparent"/>
+      </g>
+
+      <!-- gauge -->
+      <circle cx="300" cy="104" r="88" fill="var(--metal)" stroke="var(--metal-dark)" stroke-width="2"/>
+      <circle cx="300" cy="104" r="80" fill="var(--face)" stroke="var(--metal-dark)"/>
+      <g id="dial"></g>
+      <text id="gUnit" x="300" y="140" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">kPa</text>
+      <text x="300" y="153" text-anchor="middle" font-size="8.5" letter-spacing="1" fill="var(--muted)">ABSOLUTE</text>
+      <g id="needle" transform="translate(300,104) rotate(135)">
+        <polygon points="-15,-3.5 68,0 -15,3.5" fill="var(--hot)"/>
+        <circle r="7" fill="var(--metal-dark)"/><circle r="3" fill="var(--metal)"/>
+      </g>
+
+      <text id="bathName" x="305" y="505" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">Bath: water, 20 °C</text>
+    </svg>
+
+    <div>
+      <div class="readouts">
+        <div class="card"><div class="k">Gas temperature</div><div class="v"><span id="rT">20.0</span><span class="u">°C</span></div><div class="s"><span id="rTK">293.15</span> K</div></div>
+        <div class="card"><div class="k">Pressure</div><div class="v"><span id="rP">101.3</span><span class="u" id="rPu">kPa</span></div></div>
+        <div class="card"><div class="k">P ÷ T (kelvin)</div><div class="v"><span id="rPT">0.3456</span><span class="u" id="rPTu">kPa/K</span></div></div>
+        <div class="card"><div class="k">Average molecule speed</div><div class="v"><span id="rS">502</span><span class="u">m/s</span></div></div>
+      </div>
+
+      <div class="ctl">
+        <h3>Bath temperature</h3>
+        <div class="tempRow">
+          <input type="range" id="slider" min="-80" max="150" step="1" value="20" aria-label="Bath temperature in degrees Celsius">
+          <span class="tval"><span id="tSet">20</span> °C</span>
+        </div>
+        <div class="presets">
+          <button data-t="-78">Dry ice bath −78 °C</button>
+          <button data-t="0">Ice water 0 °C</button>
+          <button data-t="20">Room 20 °C</button>
+          <button data-t="60">Hot water 60 °C</button>
+          <button data-t="100">Boiling water 100 °C</button>
+          <button data-t="150">Oil bath 150 °C</button>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+
+      <div class="ctl">
+        <h3>Options</h3>
+        <div class="opts">
+          <button id="valveBtn" class="sealed" title="Open the valve to let air in or out, then seal it again">Valve: sealed</button>
+          <label>Units <select id="unit"><option>kPa</option><option>atm</option><option>mmHg</option><option>psi</option></select></label>
+          <label><input type="checkbox" id="showMol" checked> Show molecules</label>
+          <label><input type="checkbox" id="gaugeOnly"> Read pressure from gauge only</label>
+          <label><input type="checkbox" id="noise"> Add measurement error (±1%)</label>
+          <label><input type="checkbox" id="fast"> Instant temperature change</label>
+          <button id="reset">Reset</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <div class="row">
+        <h2 style="margin:0">Data</h2><span class="spacer"></span>
+        <button class="primary" id="record">Record reading</button>
+        <button id="copy">Copy CSV</button>
+        <button id="clear">Clear</button>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>#</th><th>T (°C)</th><th>T (K)</th><th id="thP">P (kPa)</th><th id="thPT">P/T</th><th></th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <span id="toast" class="toast"></span>
+      <textarea id="csvBox" readonly></textarea>
+    </div>
+    <div class="panel">
+      <div class="row">
+        <h2 style="margin:0">Graph</h2><span class="spacer"></span>
+        <div class="seg"><button id="gC" class="on">P vs T (°C)</button><button id="gK">P vs T (K)</button></div>
+        <label style="font-size:14px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="showFit" checked> Best fit</label>
+        <label style="font-size:14px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="extrap"> Extend to P = 0</label>
+      </div>
+      <canvas id="graph"></canvas>
+      <div class="fit" id="fit"></div>
+    </div>
+  </section>
+
+  <section class="info">
+    <div class="panel">
+      <h2>What is happening</h2>
+      <p>For a fixed amount of gas in a fixed volume, pressure is directly proportional to the absolute (kelvin) temperature:</p>
+      <div class="eq">P₁ / T₁ = P₂ / T₂ &nbsp;&nbsp;(T in kelvin)</div>
+      <p>Heating the gas makes its molecules move faster. They hit the inside of the sphere more often and harder, so the pressure rises. Watch the <b>average molecule speed</b> readout as you change the bath.</p>
+      <p>If you plot pressure against temperature in °C and extend the line, it reaches zero pressure near <b>−273 °C</b>. That temperature is absolute zero, the starting point of the kelvin scale.</p>
+      <p class="muted" style="font-size:13.5px">Model assumptions: ideal gas, a rigid sphere whose volume does not change, no leaks, and the air in the tube and gauge is ignored. The gas takes a few seconds to reach the bath temperature, just as in a real lab. This gauge reads <b>absolute</b> pressure.</p>
+    </div>
+    <div class="panel">
+      <h2>Try this</h2>
+      <ol>
+        <li>At room temperature (20 °C) with the valve sealed, read the pressure. It should be about 1 atm.</li>
+        <li>Predict the pressure in boiling water (100 °C). Does it go up by 5 times, as the °C numbers suggest? Check it.</li>
+        <li>Record readings at six or more temperatures from −78 °C to 150 °C. Wait for the gauge to settle each time.</li>
+        <li>Look at the P/T column. What do you notice?</li>
+        <li>On the <b>P vs T (°C)</b> graph, turn on <b>Extend to P = 0</b>. Where does the line cross zero pressure?</li>
+        <li>Switch to <b>P vs T (K)</b>. Where does the line go now?</li>
+      </ol>
+      <p class="muted" style="font-size:13.5px">For lab use, turn on <b>Read pressure from gauge only</b>. The digital pressure is hidden and students type in the values they read from the dial.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const GX=300,GY=104;                 // gauge centre
+const SX=300,SY=352,SR=60,R=3.5;     // sphere cut-away
+const P_ATM=101.325, T_ROOM=20, N0=40, TAU=1.2;
+const UNITS={
+  kPa:{f:1,max:200,step:20,minor:4,dp:1,ldp:0},
+  atm:{f:1/101.325,max:2,step:0.2,minor:4,dp:3,ldp:1},
+  mmHg:{f:7.50062,max:1500,step:150,minor:3,dp:0,ldp:0},
+  psi:{f:0.145038,max:30,step:3,minor:3,dp:2,ldp:0}
+};
+const $=id=>document.getElementById(id);
+const K=c=>c+273.15;
+const st={Tb:T_ROOM,Tg:T_ROOM,k:P_ATM/K(T_ROOM),open:false,unit:'kPa',showMol:true,gaugeOnly:false,noise:false,fast:false,graph:'C',fit:true,extrap:false};
+const rows=[];
+let particles=[],bubbles=[],needleA=135;
+
+const P=()=>st.open?P_ATM:st.k*K(st.Tg);
+const U=()=>UNITS[st.unit];
+const fmtP=kpa=>(kpa*U().f).toFixed(U().dp);
+const fmtR=x=>{const a=Math.abs(x);return x.toFixed(a>=100?1:a>=10?2:a>=1?3:a>=0.1?4:5)};
+const settled=()=>Math.abs(st.Tb-st.Tg)<0.05;
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+
+// thermometer scale
+const TY=T=>405-(T+80)/230*210;
+(function(){
+  const g=$('tticks');
+  for(let T=-80;T<=150;T+=10){
+    const y=TY(T),maj=T%50===0;
+    el('line',{x1:414,y1:y,x2:414+(maj?6:3.5),y2:y,stroke:'var(--ink)','stroke-opacity':.7,'stroke-width':maj?1.2:.8},g);
+    if(maj){const t=el('text',{x:430,y:y+3.5,'font-size':9.5,fill:'var(--ink)'},g);t.textContent=T}
+  }
+  const t=el('text',{x:420,y:170,'text-anchor':'middle','font-size':9.5,fill:'var(--muted)'},g);t.textContent='°C';
+})();
+
+// gauge dial
+function ang(v){return 135+270*Math.max(0,Math.min(v,U().max))/U().max}
+function buildDial(){
+  const g=$('dial');g.innerHTML='';
+  const u=U(),n=Math.round(u.max/u.step)*u.minor;
+  for(let i=0;i<=n;i++){
+    const v=i*u.step/u.minor,a=ang(v)*Math.PI/180,major=i%u.minor===0;
+    const r1=major?62:69,r2=76;
+    el('line',{x1:GX+r1*Math.cos(a),y1:GY+r1*Math.sin(a),x2:GX+r2*Math.cos(a),y2:GY+r2*Math.sin(a),stroke:'var(--ink)','stroke-width':major?2:.9,'stroke-opacity':major?1:.7},g);
+    if(major){const t=el('text',{x:GX+50*Math.cos(a),y:GY+50*Math.sin(a)+3.5,'text-anchor':'middle','font-size':u.max>=1000?8.5:10,'font-weight':600,fill:'var(--ink)'},g);t.textContent=v.toFixed(u.ldp)}
+  }
+  $('gUnit').textContent=st.unit;
+}
+
+// molecules: speed grows with the square root of kelvin temperature
+function speedScale(){return Math.sqrt(K(st.Tg)/K(T_ROOM))}
+function newParticle(atEdge){
+  const s=Math.min(380,Math.max(40,95*Math.sqrt(-2*Math.log(Math.random()||1e-9))));
+  const th=Math.random()*2*Math.PI;let x,y;
+  if(atEdge){x=SX;y=SY-SR+R+1}
+  else{const rr=(SR-R-1)*Math.sqrt(Math.random()),a=Math.random()*2*Math.PI;x=SX+rr*Math.cos(a);y=SY+rr*Math.sin(a)}
+  const p={x,y,vx:s*Math.cos(th),vy:atEdge?Math.abs(s*Math.sin(th)):s*Math.sin(th)};
+  p.el=el('circle',{r:R,class:'mol',cx:x,cy:y},$('mols'));return p;
+}
+function resetParticles(){$('mols').innerHTML='';particles=[];for(let i=0;i<N0;i++)particles.push(newParticle(false))}
+function stepParticles(dt){
+  if(st.open){ // air flows through the vent until density matches the room
+    const target=Math.round(N0*K(T_ROOM)/K(st.Tg));
+    for(let i=0;i<2&&particles.length<target;i++)particles.push(newParticle(true));
+    for(let i=0;i<2&&particles.length>target;i++){
+      let m=0;for(let j=1;j<particles.length;j++)if(particles[j].y<particles[m].y)m=j;
+      particles[m].el.remove();particles.splice(m,1);
+    }
+  }
+  const s=speedScale(),lim=SR-R;
+  for(const p of particles){
+    p.x+=p.vx*s*dt;p.y+=p.vy*s*dt;
+    const dx=p.x-SX,dy=p.y-SY,d=Math.hypot(dx,dy);
+    if(d>lim){
+      const nx=dx/d,ny=dy/d,dot=p.vx*nx+p.vy*ny;
+      if(dot>0){p.vx-=2*dot*nx;p.vy-=2*dot*ny}
+      p.x=SX+nx*(2*lim-d);p.y=SY+ny*(2*lim-d);
+    }
+    if(st.showMol){p.el.setAttribute('cx',p.x.toFixed(1));p.el.setAttribute('cy',p.y.toFixed(1))}
+  }
+}
+
+// bath appearance
+function mix(a,b,t){return a.map((v,i)=>Math.round(v+(b[i]-v)*t))}
+function bathInfo(T){
+  if(T<=-50)return{name:'dry ice and alcohol',kind:'dry'};
+  if(T<0)return{name:'salt and ice brine',kind:'ice'};
+  if(T<=4)return{name:'ice water',kind:'ice'};
+  if(T<=35)return{name:'water',kind:'water'};
+  if(T<100)return{name:'hot water',kind:'water'};
+  if(T===100)return{name:'boiling water',kind:'boil'};
+  return{name:'hot oil',kind:'oil'};
+}
+let lastKind='';
+function drawBath(){
+  const T=st.Tb,info=bathInfo(T);
+  let c;
+  if(info.kind==='oil')c=[222,170,70];
+  else if(T<20)c=mix([150,200,255],[120,170,230],(T+80)/100);
+  else c=mix([120,170,230],[235,150,110],(T-20)/80);
+  $('liquid').setAttribute('fill','rgb('+c.join(',')+')');
+  $('liquid').setAttribute('opacity',info.kind==='oil'?.5:.42);
+  const heat=Math.max(0,Math.min(1,(T-25)/125));
+  $('plateTop').setAttribute('opacity',heat?0.25+0.75*heat:0);
+  $('plateLabel').setAttribute('opacity',heat?1:0);
+  $('bathName').textContent='Bath: '+info.name+', '+T+' °C';
+  $('mercury').setAttribute('y',TY(T));$('mercury').setAttribute('height',434-TY(T));
+  if(info.kind!==lastKind){
+    lastKind=info.kind;const g=$('extras');g.innerHTML='';
+    if(info.kind==='ice'){[[180,258],[372,260],[225,262]].forEach(([x,y],i)=>el('rect',{x,y,width:22,height:18,rx:4,fill:'#fff',opacity:.75,stroke:'#cfe2f5',transform:'rotate('+(i*11-8)+' '+(x+11)+' '+(y+9)+')'},g))}
+    if(info.kind==='dry'){[[175,432],[200,436],[380,430],[395,438],[230,440]].forEach(([x,y])=>el('rect',{x,y,width:16,height:12,rx:3,fill:'#f2f5f8',opacity:.85},g))}
+  }
+}
+function stepBubbles(dt){
+  const kind=bathInfo(st.Tb).kind,g=$('bubbles');
+  const rate=kind==='boil'?40:kind==='dry'?28:0;
+  if(Math.random()<rate*dt){
+    const xs=[175+Math.random()*95,330+Math.random()*80];
+    const b={x:xs[Math.random()<.5?0:1],y:446,r:kind==='boil'?2+Math.random()*3:1.5+Math.random()*2.5,vy:-(60+Math.random()*50)};
+    b.el=el('circle',{r:b.r,fill:'#fff',opacity:kind==='dry'?.7:.55},g);bubbles.push(b);
+  }
+  for(let i=bubbles.length-1;i>=0;i--){
+    const b=bubbles[i];b.y+=b.vy*dt;b.x+=Math.sin(b.y/9)*0.4;
+    if(b.y<258){b.el.remove();bubbles.splice(i,1);continue}
+    b.el.setAttribute('cx',b.x.toFixed(1));b.el.setAttribute('cy',b.y.toFixed(1));
+  }
+}
+
+// readouts
+function updateReadouts(){
+  const p=P(),TK=K(st.Tg);
+  $('rT').textContent=st.Tg.toFixed(1);$('rTK').textContent=TK.toFixed(2);
+  $('rS').textContent=Math.round(Math.sqrt(3*8.314*TK/0.02897));
+  $('rPu').textContent=st.unit;$('rPTu').textContent=st.unit+'/K';
+  if(st.gaugeOnly){$('rP').textContent='read gauge';$('rPu').textContent='';$('rPT').textContent='—';$('rPTu').textContent=''}
+  else{$('rP').textContent=fmtP(p);$('rPT').textContent=fmtR(p*U().f/TK)}
+  const s=$('status'),rec=$('record');
+  if(settled()){s.textContent='Steady. The gas is at the bath temperature.';s.className='status ready';rec.disabled=false;rec.textContent='Record reading'}
+  else{s.textContent='Settling… the gas is '+(st.Tg<st.Tb?'warming':'cooling')+' toward '+st.Tb+' °C.';s.className='status settling';rec.disabled=true;rec.textContent='Settling…'}
+}
+
+function setBath(T){
+  T=Math.max(-80,Math.min(150,Math.round(T)));st.Tb=T;$('slider').value=T;$('tSet').textContent=T;
+  if(st.fast)st.Tg=T;
+  drawBath();updateReadouts();
+}
+function setValve(open){
+  if(open!==st.open)st.k=P_ATM/K(st.Tg); // sealing traps room-pressure air at the current temperature
+  st.open=open;
+  const b=$('valveBtn');b.textContent=open?'Valve: open to air':'Valve: sealed';b.className=open?'open':'sealed';
+  const L=$('valveLabel');L.textContent=open?'OPEN':'SEALED';L.setAttribute('fill',open?'var(--warn)':'var(--ok)');
+  $('valveHandle').setAttribute('transform',open?'rotate(90)':'');
+  updateReadouts();
+}
+
+$('slider').addEventListener('input',e=>setBath(+e.target.value));
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>setBath(+b.dataset.t)));
+$('valveBtn').addEventListener('click',()=>setValve(!st.open));
+$('valve').addEventListener('click',()=>setValve(!st.open));
+$('valve').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){setValve(!st.open);e.preventDefault()}});
+$('unit').addEventListener('change',e=>{st.unit=e.target.value;buildDial();updateReadouts();renderTable();drawGraph()});
+$('showMol').addEventListener('change',e=>{st.showMol=e.target.checked;$('mols').style.display=st.showMol?'':'none'});
+$('gaugeOnly').addEventListener('change',e=>{st.gaugeOnly=e.target.checked;updateReadouts();drawGraph()});
+$('noise').addEventListener('change',e=>{st.noise=e.target.checked});
+$('fast').addEventListener('change',e=>{st.fast=e.target.checked;if(st.fast)st.Tg=st.Tb;updateReadouts()});
+$('reset').addEventListener('click',()=>{st.Tg=T_ROOM;setBath(T_ROOM);st.open=true;setValve(false);st.k=P_ATM/K(T_ROOM);resetParticles();updateReadouts();drawGraph()});
+
+// data table
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+$('record').addEventListener('click',()=>{
+  if(!settled())return;
+  let p=P();if(st.noise)p*=1+0.01*gauss();
+  const T=Math.round(st.Tg*10)/10;
+  rows.push(st.gaugeOnly?{T,p:null,manual:true}:{T,p,manual:false});
+  renderTable();drawGraph();
+  const w=document.querySelector('.tablewrap');w.scrollTop=w.scrollHeight;
+  if(st.gaugeOnly){const ins=document.querySelectorAll('#tbody input');if(ins.length)ins[ins.length-1].focus()}
+});
+$('clear').addEventListener('click',()=>{rows.length=0;renderTable();drawGraph()});
+const ptCell=r=>r.p==null?'—':fmtR(r.p*U().f/K(r.T));
+function renderTable(){
+  $('thP').textContent='P ('+st.unit+')';$('thPT').textContent='P/T ('+st.unit+'/K)';
+  const tb=$('tbody');
+  if(!rows.length){tb.innerHTML='<tr><td colspan="6" class="empty">No readings yet. Set a bath temperature, wait for it to settle, then press Record reading.</td></tr>';updateFit();return}
+  tb.innerHTML=rows.map((r,i)=>{
+    const pCell=r.manual?'<input type="number" step="any" data-i="'+i+'" value="'+(r.p!=null?fmtP(r.p):'')+'" placeholder="from gauge">':fmtP(r.p);
+    return '<tr><td>'+(i+1)+'</td><td>'+r.T.toFixed(1)+'</td><td>'+K(r.T).toFixed(2)+'</td><td>'+pCell+'</td><td class="pt">'+ptCell(r)+'</td><td><button class="del" data-del="'+i+'" title="Delete row">✕</button></td></tr>';
+  }).join('');
+  updateFit();
+}
+$('tbody').addEventListener('input',e=>{
+  const i=e.target.dataset.i;if(i==null)return;
+  const val=parseFloat(e.target.value);rows[i].p=isFinite(val)?val/U().f:null;
+  e.target.closest('tr').querySelector('.pt').textContent=ptCell(rows[i]);
+  updateFit();drawGraph();
+});
+$('tbody').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){rows.splice(+d,1);renderTable();drawGraph()}});
+$('copy').addEventListener('click',()=>{
+  const u=st.unit;
+  const csv=['Temperature (C),Temperature (K),Pressure ('+u+'),P/T ('+u+'/K)'].concat(rows.filter(r=>r.p!=null).map(r=>[r.T.toFixed(1),K(r.T).toFixed(2),fmtP(r.p),ptCell(r)].join(','))).join('\n');
+  const box=$('csvBox');
+  const done=()=>{$('toast').textContent=' Copied to clipboard.';setTimeout(()=>$('toast').textContent='',2000)};
+  const fallback=()=>{box.style.display='block';box.value=csv;box.focus();box.select();$('toast').textContent=' Copy the text below.'};
+  try{navigator.clipboard.writeText(csv).then(done,fallback)}catch(err){fallback()}
+});
+
+// fits: a straight line in °C (to find absolute zero) and P/T in kelvin
+function fitStats(){
+  const pts=rows.filter(r=>r.p!=null).map(r=>({c:r.T,k:K(r.T),p:r.p*U().f}));
+  if(!pts.length)return null;
+  const n=pts.length,ratios=pts.map(q=>q.p/q.k);
+  const m=ratios.reduce((a,b)=>a+b,0)/n;
+  const sd=Math.sqrt(ratios.reduce((a,b)=>a+(b-m)*(b-m),0)/n);
+  let slope=null,icpt=null,zero=null;
+  if(n>=2){
+    const mx=pts.reduce((a,q)=>a+q.c,0)/n,my=pts.reduce((a,q)=>a+q.p,0)/n;
+    let sxx=0,sxy=0;for(const q of pts){sxx+=(q.c-mx)**2;sxy+=(q.c-mx)*(q.p-my)}
+    if(sxx>1e-9){slope=sxy/sxx;icpt=my-slope*mx;if(slope>0)zero=-icpt/slope}
+  }
+  return{n,ratio:m,spread:sd/m*100,slope,icpt,zero,minC:Math.min(...pts.map(q=>q.c)),maxC:Math.max(...pts.map(q=>q.c))};
+}
+function updateFit(){
+  const f=fitStats();let h='';
+  if(f){
+    if(f.n<2)h='Record more readings to compare P/T.';
+    else{
+      h='Average P/T = <b>'+fmtR(f.ratio)+' '+st.unit+'/K</b> across '+f.n+' readings (varies by ±'+f.spread.toFixed(1)+'%).';
+      if(f.zero!=null)h+='<br>The best-fit line reaches zero pressure at <b>'+f.zero.toFixed(0).replace('-','−')+' °C</b>.';
+      else if(f.slope==null)h+='<br>Record readings at two or more different temperatures to draw a line.';
+    }
+  }
+  $('fit').innerHTML=h;
+}
+
+// graph
+$('gC').addEventListener('click',()=>{st.graph='C';$('gC').classList.add('on');$('gK').classList.remove('on');drawGraph()});
+$('gK').addEventListener('click',()=>{st.graph='K';$('gK').classList.add('on');$('gC').classList.remove('on');drawGraph()});
+$('showFit').addEventListener('change',e=>{st.fit=e.target.checked;drawGraph()});
+$('extrap').addEventListener('change',e=>{st.extrap=e.target.checked;drawGraph()});
+function niceStep(raw){const e=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/e;return(f<=1?1:f<=2?2:f<=5?5:10)*e}
+function drawGraph(){
+  const c=$('graph'),w=c.clientWidth,h=c.clientHeight;if(!w)return;
+  const dpr=window.devicePixelRatio||1;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+  const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+  const ink=col('--ink'),muted=col('--muted'),line=col('--line'),acc=col('--accent'),hot=col('--hot');
+  const f=U().f,isC=st.graph==='C';
+  const pts=rows.filter(r=>r.p!=null).map(r=>({x:isC?r.T:K(r.T),y:r.p*f}));
+  const xMin=isC?-300:0,xMax=isC?200:450,xs=isC?50:50;
+  let yTop=Math.max(160*f,...pts.map(p=>p.y),st.gaugeOnly?0:P()*f)*1.08;
+  const ys=niceStep(yTop/5);yTop=Math.ceil(yTop/ys)*ys;
+  const m={l:62,r:18,t:14,b:46},W=w-m.l-m.r,H=h-m.t-m.b;
+  const X=x=>m.l+(x-xMin)/(xMax-xMin)*W,Y=y=>m.t+H-y/yTop*H;
+  ctx.font='12px system-ui,sans-serif';ctx.lineWidth=1;
+  ctx.strokeStyle=line;ctx.fillStyle=muted;ctx.textAlign='right';ctx.textBaseline='middle';
+  const ydp=Math.max(0,-Math.floor(Math.log10(ys)));
+  for(let y=0;y<=yTop+1e-9;y+=ys){ctx.beginPath();ctx.moveTo(m.l,Y(y));ctx.lineTo(m.l+W,Y(y));ctx.stroke();ctx.fillText(y.toFixed(ydp),m.l-8,Y(y))}
+  ctx.textAlign='center';ctx.textBaseline='top';
+  for(let x=xMin;x<=xMax+1e-9;x+=xs){ctx.beginPath();ctx.moveTo(X(x),m.t);ctx.lineTo(X(x),m.t+H);ctx.stroke();ctx.fillText(x,X(x),m.t+H+6)}
+  ctx.fillStyle=ink;ctx.fillText(isC?'Temperature T  (°C)':'Temperature T  (K)',m.l+W/2,m.t+H+26);
+  ctx.save();ctx.translate(14,m.t+H/2);ctx.rotate(-Math.PI/2);ctx.textBaseline='middle';ctx.fillText('Pressure P  ('+st.unit+')',0,0);ctx.restore();
+  ctx.strokeStyle=muted;ctx.beginPath();ctx.moveTo(m.l,m.t);ctx.lineTo(m.l,m.t+H);ctx.lineTo(m.l+W,m.t+H);ctx.stroke();
+  if(isC){ctx.strokeStyle=muted;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(X(0),m.t);ctx.lineTo(X(0),m.t+H);ctx.stroke();ctx.setLineDash([])}
+  const fs=fitStats();
+  ctx.save();ctx.beginPath();ctx.rect(m.l,m.t,W,H);ctx.clip();
+  if(st.fit&&fs&&fs.n>=2){
+    ctx.strokeStyle=acc;ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();
+    if(isC&&fs.slope!=null){
+      const x0=st.extrap&&fs.zero!=null?fs.zero:fs.minC-10, x1=st.extrap?xMax:fs.maxC+10;
+      ctx.moveTo(X(x0),Y(fs.icpt+fs.slope*x0));ctx.lineTo(X(x1),Y(fs.icpt+fs.slope*x1));
+    }else if(!isC){
+      const a=st.extrap?0:K(fs.minC)-10,b=st.extrap?xMax:K(fs.maxC)+10;
+      ctx.moveTo(X(a),Y(fs.ratio*a));ctx.lineTo(X(b),Y(fs.ratio*b));
+    }
+    ctx.stroke();ctx.setLineDash([]);
+    if(st.extrap&&isC&&fs.zero!=null&&fs.zero>xMin){
+      ctx.fillStyle=acc;ctx.beginPath();ctx.arc(X(fs.zero),Y(0),5,0,2*Math.PI);ctx.fill();
+      const lab=fs.zero.toFixed(0).replace('-','−')+' °C';ctx.font='600 12px system-ui,sans-serif';
+      const tw=ctx.measureText(lab).width,lx=X(fs.zero)-tw/2-6,ly=Y(0)-30;
+      ctx.fillStyle=col('--panel');ctx.strokeStyle=acc;ctx.lineWidth=1;ctx.beginPath();ctx.rect(lx,ly,tw+12,20);ctx.fill();ctx.stroke();
+      ctx.fillStyle=acc;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lab,lx+(tw+12)/2,ly+10);
+    }
+  }
+  ctx.fillStyle=hot;
+  for(const p of pts){ctx.beginPath();ctx.arc(X(p.x),Y(p.y),5,0,2*Math.PI);ctx.fill()}
+  if(!st.gaugeOnly){const cx=X(isC?st.Tg:K(st.Tg)),cy=Y(P()*f);ctx.strokeStyle=acc;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,7,0,2*Math.PI);ctx.stroke()}
+  ctx.restore();
+  if(!pts.length){ctx.fillStyle=muted;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='12px system-ui,sans-serif';ctx.fillText('The ring shows the sphere now. Recorded readings appear as dots.',m.l+W/2,m.t+22)}
+}
+new ResizeObserver(drawGraph).observe($('graph'));
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawGraph)}catch(e){}
+
+// animation loop
+let last=performance.now(),lastUi=0;
+function frame(t){
+  const dt=Math.min(0.05,(t-last)/1000);last=t;
+  if(st.Tg!==st.Tb){
+    st.Tg=st.Tb+(st.Tg-st.Tb)*Math.exp(-dt/TAU);
+    if(Math.abs(st.Tg-st.Tb)<0.02)st.Tg=st.Tb;
+  }
+  stepParticles(dt);stepBubbles(dt);
+  needleA+=(ang(P()*U().f)-needleA)*Math.min(1,dt*9);
+  $('needle').setAttribute('transform','translate('+GX+','+GY+') rotate('+needleA.toFixed(2)+')');
+  if(t-lastUi>120){lastUi=t;updateReadouts();drawGraph()}
+  requestAnimationFrame(frame);
+}
+
+buildDial();setBath(T_ROOM);resetParticles();renderTable();updateReadouts();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
