@@ -1,2 +1,2 @@
-# Gas-Laws-Demonstrations
-Simple demonstrations of Gas Laws for students of general chemistry
+# General-Chemistry-1-Demonstrations
+Interactive demonstrations for students of General Chemistry 1
