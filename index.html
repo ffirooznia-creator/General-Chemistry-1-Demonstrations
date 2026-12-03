@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gas Law Demos</title>
+<title>General Chemistry Demos</title>
 <style>
 :root{--bg:#f5f6f8;--panel:#fff;--ink:#1c2230;--muted:#5b6476;--line:#dde2ea;--accent:#2563eb}
 @media (prefers-color-scheme: dark){:root{--bg:#11141a;--panel:#1a1f28;--ink:#e7ebf2;--muted:#9aa3b5;--line:#2c3442;--accent:#6ea1ff}}
@@ -12,6 +12,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-ap
 main{max-width:960px;margin:0 auto;padding:40px 18px 56px}
 h1{font-size:30px;margin:0 0 6px;letter-spacing:-.01em}
 .sub{color:var(--muted);margin:0 0 28px}
+.sec{font-size:18px;margin:24px 0 10px}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 a.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
 a.card:hover{border-color:var(--accent);transform:translateY(-2px)}
@@ -21,13 +22,15 @@ a.card:hover{border-color:var(--accent);transform:translateY(-2px)}
 .held{font-size:13px;color:var(--muted)}
 .go{font-weight:600;color:var(--accent);font-size:14.5px}
 footer{margin-top:32px;color:var(--muted);font-size:13.5px}
-@media (max-width:760px){.cards{grid-template-columns:1fr}}
+@media (max-width:760px){.sec{font-size:18px;margin:24px 0 10px}
+.cards{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <main>
-  <h1>Gas Law Demos</h1>
-  <p class="sub">Interactive simulations for General Chemistry. Change one variable, watch another respond, record data and graph it.</p>
+  <h1>General Chemistry Demos</h1>
+  <p class="sub">Interactive simulations for General Chemistry. Change something, watch what happens, and see the chemistry behind it.</p>
+  <h2 class="sec">Gas laws</h2>
   <div class="cards">
     <a class="card" href="boyles-law.html">
       <h2>Boyle's Law</h2>
@@ -51,7 +54,17 @@ footer{margin-top:32px;color:var(--muted);font-size:13.5px}
       <span class="go">Open demo →</span>
     </a>
   </div>
-  <footer>Each demo includes a data table, graphing with a best-fit line, and a short "Try this" activity. The Gay-Lussac's and Charles's Law graphs can be extended back to absolute zero.</footer>
+  <h2 class="sec">Molecular shape</h2>
+  <div class="cards">
+    <a class="card" href="vsepr.html">
+      <h2>VSEPR Explorer</h2>
+      <p class="eq">AB<sub>x</sub>E<sub>y</sub></p>
+      <p>Build the Lewis structure, count electron domains, then rotate the molecule in 3D.</p>
+      <p class="held">13 molecules · electron-domain and molecular geometry</p>
+      <span class="go">Open demo →</span>
+    </a>
+  </div>
+  <footer>Each gas law demo includes a data table, graphing with a best-fit line, and a short "Try this" activity. The VSEPR Explorer walks students from Lewis structure to 3D shape.</footer>
 </main>
 </body>
 </html>
